@@ -16,6 +16,7 @@
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
 <style>
   body {
@@ -52,7 +53,17 @@
 </script>
 <script>
 const { useState, useMemo, useEffect } = React;
+// 雲端：點餐系統的 Firebase 專案（order-app-k01）。2026-12 從班表的專案搬過來；看資料不用登入，修改要用點餐系統的帳號登入
 const firebaseConfig = {
+  apiKey: "AIzaSyDEIb7hSFjF9T6wjRRhleLsNbtzrrcBDWg",
+  authDomain: "order-app-k01.firebaseapp.com",
+  projectId: "order-app-k01",
+  storageBucket: "order-app-k01.firebasestorage.app",
+  messagingSenderId: "515732754675",
+  appId: "1:515732754675:web:4b94e952db43a893996786"
+};
+// 舊位置（班表的專案）：只在新位置還沒有這個同步代碼的資料時讀一次，搬過去用；班表那邊的規則關掉後就讀不到，也不影響
+const OLD_CONFIG = {
   apiKey: "AIzaSyBwSiapkvzKxQ4xdgq-w-zOPLc1ndnxLts",
   authDomain: "bbmanager-e7fbf.firebaseapp.com",
   projectId: "bbmanager-e7fbf",
@@ -61,13 +72,21 @@ const firebaseConfig = {
   appId: "1:566165247359:web:eb0986693f8c5f0b6b764a"
 };
 let db = null;
+let auth = null;
+let oldDb = null;
 let dbReady = false;
 try {
   firebase.initializeApp(firebaseConfig);
   db = firebase.firestore();
+  auth = firebase.auth();
   dbReady = true;
 } catch (e) {
   console.error("Firebase \u521D\u59CB\u5316\u5931\u6557\uFF1A", e);
+}
+try {
+  oldDb = firebase.initializeApp(OLD_CONFIG, "old").firestore();
+} catch (e) {
+  oldDb = null;
 }
 function IconBase({ size = 18, strokeWidth = 2, className = "", children }) {
   return /* @__PURE__ */ React.createElement(
@@ -509,10 +528,49 @@ function loadInitialData() {
   }
   return { materials: initialMaterials, recipes: initialRecipes, toppings: initialToppings, handbook: initialHandbook };
 }
-function useSyncedState(syncCode) {
+function toState(remote) {
+  return {
+    materials: remote.materials || [],
+    recipes: remote.recipes || [],
+    toppings: remote.toppings || [],
+    handbook: normalizeHandbook(remote.handbook)
+  };
+}
+function fetchOld(code) { // 舊位置（班表的專案）這個同步代碼的資料；沒有或讀不到回傳 null
+  if (!oldDb) return Promise.resolve(null);
+  return oldDb.collection("costTracker").doc(code).get().then((s) => s.exists ? toState(s.data()) : null).catch(() => null);
+}
+let writeWarned = false;
+function writeFail(e) {
+  console.error("\u96F2\u7AEF\u5BEB\u5165\u5931\u6557\uFF1A", e);
+  if (writeWarned) return;
+  writeWarned = true;
+  alert("雲端寫入失敗（" + (e && e.code || e) + "），這次的修改只存在這台裝置。請確認網路連線與登入狀態。");
+}
+function useAuthUser() { // 登入的 email；沒登入是 null（跟點餐系統共用登入）
+  const [user, setUser] = useState(() => auth && auth.currentUser ? auth.currentUser.email || "" : null);
+  useEffect(() => {
+    if (!auth) return;
+    return auth.onAuthStateChanged((u) => setUser(u ? u.email || "" : null));
+  }, []);
+  return user;
+}
+function useSyncedState(syncCode, user) {
   const [state, setState] = useState(loadInitialData);
   const stateRef = React.useRef(state);
   stateRef.current = state;
+  const userRef = React.useRef(user);
+  userRef.current = user;
+  const fillRef = React.useRef({ missing: false, checked: false, old: null }); // 新位置還沒有資料時：舊位置找過了沒、找到什麼
+  const tryFill = () => { // 新位置還沒有這個同步代碼的資料：有登入時，把舊位置的資料（沒有就用這台的）寫上去
+    const f = fillRef.current;
+    if (!db || !syncCode || !f.missing || !f.checked || !userRef.current) return;
+    f.missing = false;
+    db.collection("costTracker").doc(syncCode).set(f.old || stateRef.current).catch((e) => {
+      f.missing = true;
+      writeFail(e);
+    });
+  };
   useEffect(() => {
     try {
       window.localStorage.setItem("cost-tracker-data", JSON.stringify(state));
@@ -521,30 +579,49 @@ function useSyncedState(syncCode) {
   }, [state]);
   useEffect(() => {
     if (!db || !syncCode) return;
+    let alive = true;
+    fillRef.current = { missing: false, checked: false, old: null };
     const ref = db.collection("costTracker").doc(syncCode);
     const unsub = ref.onSnapshot(
       (snap) => {
+        const f = fillRef.current;
         if (snap.exists) {
-          const remote = snap.data();
-          setState({
-            materials: remote.materials || [],
-            recipes: remote.recipes || [],
-            toppings: remote.toppings || [],
-            handbook: normalizeHandbook(remote.handbook)
-          });
-        } else {
-          ref.set(stateRef.current);
+          f.missing = false;
+          setState(toState(snap.data()));
+          return;
         }
+        f.missing = true;
+        if (f.checked) {
+          tryFill();
+          return;
+        }
+        fetchOld(syncCode).then((old) => { // 第一次：先到舊位置找這個同步代碼的資料
+          if (!alive) return;
+          f.checked = true;
+          f.old = old;
+          if (old && f.missing) setState(old);
+          tryFill();
+        });
       },
       (err) => console.error("\u540C\u6B65\u5931\u6557\uFF1A", err)
     );
-    return () => unsub();
+    return () => {
+      alive = false;
+      unsub();
+    };
   }, [syncCode]);
+  useEffect(() => { // 登入後：新位置還沒有資料就寫上去
+    if (user) tryFill();
+  }, [user, syncCode]);
   const update = (updater) => {
+    if (db && syncCode && !userRef.current) {
+      alert("修改需要登入：點上方的同步狀態，用點餐系統的帳號登入。沒登入時只能查看。");
+      return;
+    }
     setState((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
       if (db && syncCode) {
-        db.collection("costTracker").doc(syncCode).set(next);
+        db.collection("costTracker").doc(syncCode).set(next).catch(writeFail);
       }
       return next;
     });
@@ -568,7 +645,8 @@ function CostTracker() {
     } catch (e) {
     }
   };
-  const [data, updateData] = useSyncedState(syncCode);
+  const user = useAuthUser();
+  const [data, updateData] = useSyncedState(syncCode, user);
   const materials = data.materials;
   const toppings = data.toppings;
   const recipes = data.recipes;
@@ -601,7 +679,7 @@ function CostTracker() {
         className: `mt-2 inline-flex items-center gap-1 text-xs rounded-full px-3 py-1 border ${syncCode && dbReady ? "text-teal-700 border-teal-200 hover:bg-teal-50" : syncCode && !dbReady ? "text-amber-700 border-amber-300 hover:bg-amber-50" : "text-stone-500 border-stone-300 hover:bg-stone-100"}`
       },
       /* @__PURE__ */ React.createElement(Cloud, { size: 12 }),
-      syncCode ? dbReady ? `\u5DF2\u540C\u6B65\uFF1A${syncCode}` : "\u4EE3\u78BC\u5DF2\u8A2D\u5B9A\uFF0C\u5F85\u9023\u63A5 Firebase" : "\u50C5\u672C\u6A5F\u5132\u5B58"
+      syncCode ? dbReady ? `\u5DF2\u540C\u6B65\uFF1A${syncCode}` + (user ? "" : "\uFF08\u672A\u767B\u5165\uFF0C\u53EA\u80FD\u67E5\u770B\uFF09") : "\u4EE3\u78BC\u5DF2\u8A2D\u5B9A\uFF0C\u5F85\u9023\u63A5 Firebase" : "\u50C5\u672C\u6A5F\u5132\u5B58"
     )), /* @__PURE__ */ React.createElement("div", { className: "px-4 pb-3 flex-1 min-h-0 flex flex-col" }, tab === "overview" && /* @__PURE__ */ React.createElement(Overview, { materials, toppings, recipes, recipeCost }), tab === "materials" && /* @__PURE__ */ React.createElement(Materials, { materials, setMaterials }), tab === "toppings" && /* @__PURE__ */ React.createElement(Toppings, { materials, toppings, setToppings }), tab === "recipes" && /* @__PURE__ */ React.createElement(
       Recipes,
       {
@@ -625,12 +703,33 @@ function CostTracker() {
         t.label
       );
     }))),
-    syncModalOpen && /* @__PURE__ */ React.createElement(SyncModal, { onClose: () => setSyncModalOpen(false), syncCode, setSyncCode, dbReady })
+    syncModalOpen && /* @__PURE__ */ React.createElement(SyncModal, { onClose: () => setSyncModalOpen(false), syncCode, setSyncCode, dbReady, user })
   ), /* @__PURE__ */ React.createElement(HandbookPrint, { handbook }), /* @__PURE__ */ React.createElement(PrintStyles, null));
 }
-function SyncModal({ onClose, syncCode, setSyncCode, dbReady: dbReady2 }) {
+function authErrText(e) {
+  const c = e && e.code || "";
+  if (/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)) return "email 或密碼不正確";
+  if (/too-many-requests/.test(c)) return "嘗試次數太多，請稍後再試";
+  if (/network-request-failed/.test(c)) return "網路連線失敗";
+  return "登入失敗：" + (c || String(e));
+}
+function AccountBox({ user }) { // 帳號：修改需要登入，跟點餐系統用同一組帳號
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (!auth) return null;
+  const login = () => {
+    if (!email.trim() || !pw || busy) return;
+    setBusy(true);
+    setErr("");
+    auth.signInWithEmailAndPassword(email.trim(), pw).then(() => setPw("")).catch((e) => setErr(authErrText(e))).finally(() => setBusy(false));
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "border border-stone-300 bg-white rounded-md px-3 py-3 mb-4" }, /* @__PURE__ */ React.createElement("p", { className: "text-xs font-medium text-stone-700 mb-1" }, "帳號"), user ? /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-sm text-teal-700 break-all" }, "已登入：", user), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => auth.signOut(), className: "text-xs text-stone-500 border border-stone-300 rounded px-2 py-1 shrink-0" }, "登出")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 mb-2 leading-relaxed" }, "修改資料需要登入，帳號與點餐系統相同；沒登入時只能查看。"), /* @__PURE__ */ React.createElement("input", { type: "email", value: email, onChange: (e) => setEmail(e.target.value), placeholder: "email", autoCapitalize: "off", autoComplete: "username", className: "input mb-2" }), /* @__PURE__ */ React.createElement("input", { type: "password", value: pw, onChange: (e) => setPw(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") login(); }, placeholder: "密碼", autoComplete: "current-password", className: "input" }), err && /* @__PURE__ */ React.createElement("p", { className: "text-xs text-rose-600 mt-2" }, err), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: login, disabled: busy || !email.trim() || !pw, className: "save-btn disabled:opacity-40" }, busy ? "登入中…" : "登入")));
+}
+function SyncModal({ onClose, syncCode, setSyncCode, dbReady: dbReady2, user }) {
   const [input, setInput] = useState(syncCode);
-  return /* @__PURE__ */ React.createElement(Modal, { onClose, title: "\u96F2\u7AEF\u540C\u6B65\u8A2D\u5B9A" }, !dbReady2 && /* @__PURE__ */ React.createElement("div", { className: "bg-amber-50 border border-amber-300 rounded-md px-3 py-2 mb-3 text-xs text-amber-800 leading-relaxed" }, "Firebase \u6C92\u6709\u9023\u4E0A\uFF0C\u76EE\u524D\u53EA\u6703\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u3002"), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 mb-3 leading-relaxed" }, "\u8F38\u5165\u4E00\u7D44\u4EE3\u78BC\uFF0C\u5728\u5176\u4ED6\u88DD\u7F6E\u6253\u958B\u9019\u500B\u7DB2\u5740\u3001\u8F38\u5165\u540C\u4E00\u7D44\u4EE3\u78BC\uFF0C\u7269\u6599\u3001\u52A0\u6599\u3001\u914D\u65B9\u548C\u624B\u518A\u8CC7\u6599\u5C31\u6703\u540C\u6B65\u3002\u7559\u7A7A\u8868\u793A\u53EA\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u3002"), /* @__PURE__ */ React.createElement(Field, { label: "\u540C\u6B65\u4EE3\u78BC" }, /* @__PURE__ */ React.createElement("input", { value: input, onChange: (e) => setInput(e.target.value), placeholder: "\u4F8B\u5982\uFF1AtaoyuanTL01", className: "input" })), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  return /* @__PURE__ */ React.createElement(Modal, { onClose, title: "\u96F2\u7AEF\u540C\u6B65\u8A2D\u5B9A" }, dbReady2 && /* @__PURE__ */ React.createElement(AccountBox, { user }), !dbReady2 && /* @__PURE__ */ React.createElement("div", { className: "bg-amber-50 border border-amber-300 rounded-md px-3 py-2 mb-3 text-xs text-amber-800 leading-relaxed" }, "Firebase \u6C92\u6709\u9023\u4E0A\uFF0C\u76EE\u524D\u53EA\u6703\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u3002"), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 mb-3 leading-relaxed" }, "\u8F38\u5165\u4E00\u7D44\u4EE3\u78BC\uFF0C\u5728\u5176\u4ED6\u88DD\u7F6E\u6253\u958B\u9019\u500B\u7DB2\u5740\u3001\u8F38\u5165\u540C\u4E00\u7D44\u4EE3\u78BC\uFF0C\u7269\u6599\u3001\u52A0\u6599\u3001\u914D\u65B9\u548C\u624B\u518A\u8CC7\u6599\u5C31\u6703\u540C\u6B65\u3002\u7559\u7A7A\u8868\u793A\u53EA\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u3002"), /* @__PURE__ */ React.createElement(Field, { label: "\u540C\u6B65\u4EE3\u78BC" }, /* @__PURE__ */ React.createElement("input", { value: input, onChange: (e) => setInput(e.target.value), placeholder: "\u4F8B\u5982\uFF1AtaoyuanTL01", className: "input" })), /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setSyncCode(input.trim());
     onClose();
   }, className: "save-btn" }, /* @__PURE__ */ React.createElement(Check, { size: 16 }), " ", input.trim() ? "\u9023\u63A5\u540C\u6B65" : "\u6539\u70BA\u50C5\u672C\u6A5F\u5132\u5B58"));
