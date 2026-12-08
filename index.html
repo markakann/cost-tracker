@@ -16,7 +16,6 @@
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
 <style>
   body {
@@ -53,17 +52,7 @@
 </script>
 <script>
 const { useState, useMemo, useEffect } = React;
-// 雲端：點餐系統的 Firebase 專案（order-app-k01）。2026-12 從班表的專案搬過來；看資料不用登入，修改要用點餐系統的帳號登入
 const firebaseConfig = {
-  apiKey: "AIzaSyDEIb7hSFjF9T6wjRRhleLsNbtzrrcBDWg",
-  authDomain: "order-app-k01.firebaseapp.com",
-  projectId: "order-app-k01",
-  storageBucket: "order-app-k01.firebasestorage.app",
-  messagingSenderId: "515732754675",
-  appId: "1:515732754675:web:4b94e952db43a893996786"
-};
-// 舊位置（班表的專案）：只在新位置還沒有這個同步代碼的資料時讀一次，搬過去用；班表那邊的規則關掉後就讀不到，也不影響
-const OLD_CONFIG = {
   apiKey: "AIzaSyBwSiapkvzKxQ4xdgq-w-zOPLc1ndnxLts",
   authDomain: "bbmanager-e7fbf.firebaseapp.com",
   projectId: "bbmanager-e7fbf",
@@ -72,21 +61,13 @@ const OLD_CONFIG = {
   appId: "1:566165247359:web:eb0986693f8c5f0b6b764a"
 };
 let db = null;
-let auth = null;
-let oldDb = null;
 let dbReady = false;
 try {
   firebase.initializeApp(firebaseConfig);
   db = firebase.firestore();
-  auth = firebase.auth();
   dbReady = true;
 } catch (e) {
   console.error("Firebase \u521D\u59CB\u5316\u5931\u6557\uFF1A", e);
-}
-try {
-  oldDb = firebase.initializeApp(OLD_CONFIG, "old").firestore();
-} catch (e) {
-  oldDb = null;
 }
 function IconBase({ size = 18, strokeWidth = 2, className = "", children }) {
   return /* @__PURE__ */ React.createElement(
@@ -124,6 +105,10 @@ const Printer = (p) => /* @__PURE__ */ React.createElement(IconBase, { ...p }, /
 const BookOpen = (p) => /* @__PURE__ */ React.createElement(IconBase, { ...p }, /* @__PURE__ */ React.createElement("path", { d: "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" }), /* @__PURE__ */ React.createElement("path", { d: "M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" }));
 const ChevronUp = (p) => /* @__PURE__ */ React.createElement(IconBase, { ...p }, /* @__PURE__ */ React.createElement("polyline", { points: "18 15 12 9 6 15" }));
 const ChevronDown = (p) => /* @__PURE__ */ React.createElement(IconBase, { ...p }, /* @__PURE__ */ React.createElement("polyline", { points: "6 9 12 15 18 9" }));
+const Shuffle = (p) => /* @__PURE__ */ React.createElement(IconBase, { ...p }, /* @__PURE__ */ React.createElement("polyline", { points: "16 3 21 3 21 8" }), /* @__PURE__ */ React.createElement("line", { x1: "4", y1: "20", x2: "21", y2: "3" }), /* @__PURE__ */ React.createElement("polyline", { points: "21 16 21 21 16 21" }), /* @__PURE__ */ React.createElement("line", { x1: "15", y1: "15", x2: "21", y2: "21" }), /* @__PURE__ */ React.createElement("line", { x1: "4", y1: "4", x2: "9", y2: "9" }));
+const Eye = (p) => /* @__PURE__ */ React.createElement(IconBase, { ...p }, /* @__PURE__ */ React.createElement("path", { d: "M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "3" }));
+const EyeOff = (p) => /* @__PURE__ */ React.createElement(IconBase, { ...p }, /* @__PURE__ */ React.createElement("path", { d: "M9.88 9.88a3 3 0 1 0 4.24 4.24" }), /* @__PURE__ */ React.createElement("path", { d: "M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" }), /* @__PURE__ */ React.createElement("path", { d: "M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" }), /* @__PURE__ */ React.createElement("line", { x1: "2", y1: "2", x2: "22", y2: "22" }));
+const FileText = (p) => /* @__PURE__ */ React.createElement(IconBase, { ...p }, /* @__PURE__ */ React.createElement("path", { d: "M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" }), /* @__PURE__ */ React.createElement("polyline", { points: "14 2 14 8 20 8" }), /* @__PURE__ */ React.createElement("line", { x1: "16", y1: "13", x2: "8", y2: "13" }), /* @__PURE__ */ React.createElement("line", { x1: "16", y1: "17", x2: "8", y2: "17" }), /* @__PURE__ */ React.createElement("line", { x1: "10", y1: "9", x2: "8", y2: "9" }));
 const initialMaterials = [
   {
     id: "m1",
@@ -528,49 +513,10 @@ function loadInitialData() {
   }
   return { materials: initialMaterials, recipes: initialRecipes, toppings: initialToppings, handbook: initialHandbook };
 }
-function toState(remote) {
-  return {
-    materials: remote.materials || [],
-    recipes: remote.recipes || [],
-    toppings: remote.toppings || [],
-    handbook: normalizeHandbook(remote.handbook)
-  };
-}
-function fetchOld(code) { // 舊位置（班表的專案）這個同步代碼的資料；沒有或讀不到回傳 null
-  if (!oldDb) return Promise.resolve(null);
-  return oldDb.collection("costTracker").doc(code).get().then((s) => s.exists ? toState(s.data()) : null).catch(() => null);
-}
-let writeWarned = false;
-function writeFail(e) {
-  console.error("\u96F2\u7AEF\u5BEB\u5165\u5931\u6557\uFF1A", e);
-  if (writeWarned) return;
-  writeWarned = true;
-  alert("雲端寫入失敗（" + (e && e.code || e) + "），這次的修改只存在這台裝置。請確認網路連線與登入狀態。");
-}
-function useAuthUser() { // 登入的 email；沒登入是 null（跟點餐系統共用登入）
-  const [user, setUser] = useState(() => auth && auth.currentUser ? auth.currentUser.email || "" : null);
-  useEffect(() => {
-    if (!auth) return;
-    return auth.onAuthStateChanged((u) => setUser(u ? u.email || "" : null));
-  }, []);
-  return user;
-}
-function useSyncedState(syncCode, user) {
+function useSyncedState(syncCode) {
   const [state, setState] = useState(loadInitialData);
   const stateRef = React.useRef(state);
   stateRef.current = state;
-  const userRef = React.useRef(user);
-  userRef.current = user;
-  const fillRef = React.useRef({ missing: false, checked: false, old: null }); // 新位置還沒有資料時：舊位置找過了沒、找到什麼
-  const tryFill = () => { // 新位置還沒有這個同步代碼的資料：有登入時，把舊位置的資料（沒有就用這台的）寫上去
-    const f = fillRef.current;
-    if (!db || !syncCode || !f.missing || !f.checked || !userRef.current) return;
-    f.missing = false;
-    db.collection("costTracker").doc(syncCode).set(f.old || stateRef.current).catch((e) => {
-      f.missing = true;
-      writeFail(e);
-    });
-  };
   useEffect(() => {
     try {
       window.localStorage.setItem("cost-tracker-data", JSON.stringify(state));
@@ -579,49 +525,30 @@ function useSyncedState(syncCode, user) {
   }, [state]);
   useEffect(() => {
     if (!db || !syncCode) return;
-    let alive = true;
-    fillRef.current = { missing: false, checked: false, old: null };
     const ref = db.collection("costTracker").doc(syncCode);
     const unsub = ref.onSnapshot(
       (snap) => {
-        const f = fillRef.current;
         if (snap.exists) {
-          f.missing = false;
-          setState(toState(snap.data()));
-          return;
+          const remote = snap.data();
+          setState({
+            materials: remote.materials || [],
+            recipes: remote.recipes || [],
+            toppings: remote.toppings || [],
+            handbook: normalizeHandbook(remote.handbook)
+          });
+        } else {
+          ref.set(stateRef.current);
         }
-        f.missing = true;
-        if (f.checked) {
-          tryFill();
-          return;
-        }
-        fetchOld(syncCode).then((old) => { // 第一次：先到舊位置找這個同步代碼的資料
-          if (!alive) return;
-          f.checked = true;
-          f.old = old;
-          if (old && f.missing) setState(old);
-          tryFill();
-        });
       },
       (err) => console.error("\u540C\u6B65\u5931\u6557\uFF1A", err)
     );
-    return () => {
-      alive = false;
-      unsub();
-    };
+    return () => unsub();
   }, [syncCode]);
-  useEffect(() => { // 登入後：新位置還沒有資料就寫上去
-    if (user) tryFill();
-  }, [user, syncCode]);
   const update = (updater) => {
-    if (db && syncCode && !userRef.current) {
-      alert("修改需要登入：點上方的同步狀態，用點餐系統的帳號登入。沒登入時只能查看。");
-      return;
-    }
     setState((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
       if (db && syncCode) {
-        db.collection("costTracker").doc(syncCode).set(next).catch(writeFail);
+        db.collection("costTracker").doc(syncCode).set(next);
       }
       return next;
     });
@@ -645,8 +572,7 @@ function CostTracker() {
     } catch (e) {
     }
   };
-  const user = useAuthUser();
-  const [data, updateData] = useSyncedState(syncCode, user);
+  const [data, updateData] = useSyncedState(syncCode);
   const materials = data.materials;
   const toppings = data.toppings;
   const recipes = data.recipes;
@@ -655,6 +581,8 @@ function CostTracker() {
   const setRecipes = (updater) => updateData((prev) => ({ ...prev, recipes: typeof updater === "function" ? updater(prev.recipes) : updater }));
   const handbook = data.handbook;
   const setHandbook = (updater) => updateData((prev) => ({ ...prev, handbook: typeof updater === "function" ? updater(prev.handbook) : updater }));
+  const [quizState, setQuizState] = useState(loadQuizState);
+  useEffect(() => saveQuizState(quizState), [quizState]);
   const recipeCost = (r) => r.ingredients.reduce((sum, ing) => {
     const info = getIngredientInfo(ing, materials, toppings);
     return sum + info.cost * ing.qty;
@@ -679,7 +607,7 @@ function CostTracker() {
         className: `mt-2 inline-flex items-center gap-1 text-xs rounded-full px-3 py-1 border ${syncCode && dbReady ? "text-teal-700 border-teal-200 hover:bg-teal-50" : syncCode && !dbReady ? "text-amber-700 border-amber-300 hover:bg-amber-50" : "text-stone-500 border-stone-300 hover:bg-stone-100"}`
       },
       /* @__PURE__ */ React.createElement(Cloud, { size: 12 }),
-      syncCode ? dbReady ? `\u5DF2\u540C\u6B65\uFF1A${syncCode}` + (user ? "" : "\uFF08\u672A\u767B\u5165\uFF0C\u53EA\u80FD\u67E5\u770B\uFF09") : "\u4EE3\u78BC\u5DF2\u8A2D\u5B9A\uFF0C\u5F85\u9023\u63A5 Firebase" : "\u50C5\u672C\u6A5F\u5132\u5B58"
+      syncCode ? dbReady ? `\u5DF2\u540C\u6B65\uFF1A${syncCode}` : "\u4EE3\u78BC\u5DF2\u8A2D\u5B9A\uFF0C\u5F85\u9023\u63A5 Firebase" : "\u50C5\u672C\u6A5F\u5132\u5B58"
     )), /* @__PURE__ */ React.createElement("div", { className: "px-4 pb-3 flex-1 min-h-0 flex flex-col" }, tab === "overview" && /* @__PURE__ */ React.createElement(Overview, { materials, toppings, recipes, recipeCost }), tab === "materials" && /* @__PURE__ */ React.createElement(Materials, { materials, setMaterials }), tab === "toppings" && /* @__PURE__ */ React.createElement(Toppings, { materials, toppings, setToppings }), tab === "recipes" && /* @__PURE__ */ React.createElement(
       Recipes,
       {
@@ -689,7 +617,7 @@ function CostTracker() {
         setRecipes,
         recipeCost
       }
-    ), tab === "handbook" && /* @__PURE__ */ React.createElement(Handbook, { handbook, setHandbook })), /* @__PURE__ */ React.createElement("div", { className: "shrink-0" }, /* @__PURE__ */ React.createElement(PerfEdge, { flip: true }))), /* @__PURE__ */ React.createElement("nav", { className: "mt-3 shrink-0 bg-teal-800 rounded-lg shadow-lg flex overflow-hidden" }, tabs.map((t) => {
+    ), tab === "handbook" && /* @__PURE__ */ React.createElement(Handbook, { handbook, setHandbook, quizState, setQuizState })), /* @__PURE__ */ React.createElement("div", { className: "shrink-0" }, /* @__PURE__ */ React.createElement(PerfEdge, { flip: true }))), /* @__PURE__ */ React.createElement("nav", { className: "mt-3 shrink-0 bg-teal-800 rounded-lg shadow-lg flex overflow-hidden" }, tabs.map((t) => {
       const Icon = t.icon;
       const active = tab === t.id;
       return /* @__PURE__ */ React.createElement(
@@ -703,33 +631,12 @@ function CostTracker() {
         t.label
       );
     }))),
-    syncModalOpen && /* @__PURE__ */ React.createElement(SyncModal, { onClose: () => setSyncModalOpen(false), syncCode, setSyncCode, dbReady, user })
-  ), /* @__PURE__ */ React.createElement(HandbookPrint, { handbook }), /* @__PURE__ */ React.createElement(PrintStyles, null));
+    syncModalOpen && /* @__PURE__ */ React.createElement(SyncModal, { onClose: () => setSyncModalOpen(false), syncCode, setSyncCode, dbReady })
+  ), /* @__PURE__ */ React.createElement(HandbookPrint, { handbook }), /* @__PURE__ */ React.createElement(QuizPrint, { paper: quizState.paper }), /* @__PURE__ */ React.createElement(PrintStyles, null));
 }
-function authErrText(e) {
-  const c = e && e.code || "";
-  if (/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)) return "email 或密碼不正確";
-  if (/too-many-requests/.test(c)) return "嘗試次數太多，請稍後再試";
-  if (/network-request-failed/.test(c)) return "網路連線失敗";
-  return "登入失敗：" + (c || String(e));
-}
-function AccountBox({ user }) { // 帳號：修改需要登入，跟點餐系統用同一組帳號
-  const [email, setEmail] = useState("");
-  const [pw, setPw] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  if (!auth) return null;
-  const login = () => {
-    if (!email.trim() || !pw || busy) return;
-    setBusy(true);
-    setErr("");
-    auth.signInWithEmailAndPassword(email.trim(), pw).then(() => setPw("")).catch((e) => setErr(authErrText(e))).finally(() => setBusy(false));
-  };
-  return /* @__PURE__ */ React.createElement("div", { className: "border border-stone-300 bg-white rounded-md px-3 py-3 mb-4" }, /* @__PURE__ */ React.createElement("p", { className: "text-xs font-medium text-stone-700 mb-1" }, "帳號"), user ? /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-sm text-teal-700 break-all" }, "已登入：", user), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => auth.signOut(), className: "text-xs text-stone-500 border border-stone-300 rounded px-2 py-1 shrink-0" }, "登出")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 mb-2 leading-relaxed" }, "修改資料需要登入，帳號與點餐系統相同；沒登入時只能查看。"), /* @__PURE__ */ React.createElement("input", { type: "email", value: email, onChange: (e) => setEmail(e.target.value), placeholder: "email", autoCapitalize: "off", autoComplete: "username", className: "input mb-2" }), /* @__PURE__ */ React.createElement("input", { type: "password", value: pw, onChange: (e) => setPw(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") login(); }, placeholder: "密碼", autoComplete: "current-password", className: "input" }), err && /* @__PURE__ */ React.createElement("p", { className: "text-xs text-rose-600 mt-2" }, err), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: login, disabled: busy || !email.trim() || !pw, className: "save-btn disabled:opacity-40" }, busy ? "登入中…" : "登入")));
-}
-function SyncModal({ onClose, syncCode, setSyncCode, dbReady: dbReady2, user }) {
+function SyncModal({ onClose, syncCode, setSyncCode, dbReady: dbReady2 }) {
   const [input, setInput] = useState(syncCode);
-  return /* @__PURE__ */ React.createElement(Modal, { onClose, title: "\u96F2\u7AEF\u540C\u6B65\u8A2D\u5B9A" }, dbReady2 && /* @__PURE__ */ React.createElement(AccountBox, { user }), !dbReady2 && /* @__PURE__ */ React.createElement("div", { className: "bg-amber-50 border border-amber-300 rounded-md px-3 py-2 mb-3 text-xs text-amber-800 leading-relaxed" }, "Firebase \u6C92\u6709\u9023\u4E0A\uFF0C\u76EE\u524D\u53EA\u6703\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u3002"), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 mb-3 leading-relaxed" }, "\u8F38\u5165\u4E00\u7D44\u4EE3\u78BC\uFF0C\u5728\u5176\u4ED6\u88DD\u7F6E\u6253\u958B\u9019\u500B\u7DB2\u5740\u3001\u8F38\u5165\u540C\u4E00\u7D44\u4EE3\u78BC\uFF0C\u7269\u6599\u3001\u52A0\u6599\u3001\u914D\u65B9\u548C\u624B\u518A\u8CC7\u6599\u5C31\u6703\u540C\u6B65\u3002\u7559\u7A7A\u8868\u793A\u53EA\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u3002"), /* @__PURE__ */ React.createElement(Field, { label: "\u540C\u6B65\u4EE3\u78BC" }, /* @__PURE__ */ React.createElement("input", { value: input, onChange: (e) => setInput(e.target.value), placeholder: "\u4F8B\u5982\uFF1AtaoyuanTL01", className: "input" })), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+  return /* @__PURE__ */ React.createElement(Modal, { onClose, title: "\u96F2\u7AEF\u540C\u6B65\u8A2D\u5B9A" }, !dbReady2 && /* @__PURE__ */ React.createElement("div", { className: "bg-amber-50 border border-amber-300 rounded-md px-3 py-2 mb-3 text-xs text-amber-800 leading-relaxed" }, "Firebase \u6C92\u6709\u9023\u4E0A\uFF0C\u76EE\u524D\u53EA\u6703\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u3002"), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 mb-3 leading-relaxed" }, "\u8F38\u5165\u4E00\u7D44\u4EE3\u78BC\uFF0C\u5728\u5176\u4ED6\u88DD\u7F6E\u6253\u958B\u9019\u500B\u7DB2\u5740\u3001\u8F38\u5165\u540C\u4E00\u7D44\u4EE3\u78BC\uFF0C\u7269\u6599\u3001\u52A0\u6599\u3001\u914D\u65B9\u548C\u624B\u518A\u8CC7\u6599\u5C31\u6703\u540C\u6B65\u3002\u7559\u7A7A\u8868\u793A\u53EA\u5B58\u5728\u9019\u53F0\u88DD\u7F6E\u3002"), /* @__PURE__ */ React.createElement(Field, { label: "\u540C\u6B65\u4EE3\u78BC" }, /* @__PURE__ */ React.createElement("input", { value: input, onChange: (e) => setInput(e.target.value), placeholder: "\u4F8B\u5982\uFF1AtaoyuanTL01", className: "input" })), /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setSyncCode(input.trim());
     onClose();
   }, className: "save-btn" }, /* @__PURE__ */ React.createElement(Check, { size: 16 }), " ", input.trim() ? "\u9023\u63A5\u540C\u6B65" : "\u6539\u70BA\u50C5\u672C\u6A5F\u5132\u5B58"));
@@ -1533,12 +1440,12 @@ const moveInArray = (arr, index, dir) => {
 function ReorderButtons({ onUp, onDown, disableUp, disableDown, row }) {
   return /* @__PURE__ */ React.createElement("span", { className: `flex ${row ? "flex-row" : "flex-col"} shrink-0`, onClick: (e) => e.stopPropagation() }, /* @__PURE__ */ React.createElement("button", { type: "button", "aria-label": "\u5F80\u4E0A\u79FB", disabled: disableUp, onClick: onUp, className: "p-1 text-stone-400 hover:text-teal-700 disabled:opacity-20" }, /* @__PURE__ */ React.createElement(ChevronUp, { size: 16 })), /* @__PURE__ */ React.createElement("button", { type: "button", "aria-label": "\u5F80\u4E0B\u79FB", disabled: disableDown, onClick: onDown, className: "p-1 text-stone-400 hover:text-teal-700 disabled:opacity-20" }, /* @__PURE__ */ React.createElement(ChevronDown, { size: 16 })));
 }
-function printHandbook(target, label) {
+function printHandbook(target, label, suffix) {
   const d = /* @__PURE__ */ new Date();
   const pad = (n) => String(n).padStart(2, "0");
   const prevTitle = document.title;
   document.body.setAttribute("data-print", target);
-  document.title = `${label}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  document.title = `${label}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}${suffix ? `_${suffix}` : ""}`;
   const restore = () => {
     document.title = prevTitle;
     document.body.removeAttribute("data-print");
@@ -1552,8 +1459,9 @@ function printHandbook(target, label) {
     alert("\u9019\u500B\u700F\u89BD\u5668\u4E0D\u80FD\u5217\u5370\uFF0C\u8ACB\u6539\u7528 Chrome \u6216 Safari \u6253\u958B\u7DB2\u9801\u7248");
   }
 }
-function Handbook({ handbook, setHandbook }) {
+function Handbook({ handbook, setHandbook, quizState, setQuizState }) {
   const [section, setSection] = useState("intro");
+  const isQuiz = section === "quiz";
   const [editMode, setEditMode] = useState(false);
   const [search, setSearch] = useState("");
   const [modal, setModal] = useState(null);
@@ -1572,7 +1480,7 @@ function Handbook({ handbook, setHandbook }) {
   );
   const deleteCategory = (id) => setField("categories", (cats) => cats.filter((c) => c.id !== id));
   const saveItem = (id, fromCatId, data) => setField("categories", (cats) => {
-    const item = { name: data.name, desc: data.desc, rec: data.rec };
+    const item = { name: data.name, desc: data.desc, rec: data.rec, noQuiz: !!data.noQuiz };
     if (id === "new") {
       return cats.map((c) => c.id === data.categoryId ? { ...c, items: [...c.items, { id: uid(), ...item }] } : c);
     }
@@ -1598,7 +1506,8 @@ function Handbook({ handbook, setHandbook }) {
   const nothingFound = q && (section === "intro" ? visibleCats.length === 0 : visibleEntries.length === 0 && visibleExtras.length === 0);
   return /* @__PURE__ */ React.createElement("div", { className: "pt-3 flex-1 min-h-0 flex flex-col" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-2 shrink-0" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-1 min-w-0 rounded-md border border-stone-300 overflow-hidden" }, [
     { id: "intro", label: "\u98F2\u54C1\u4ECB\u7D39" },
-    { id: "qty", label: "\u7269\u6599\u5B9A\u91CF" }
+    { id: "qty", label: "\u7269\u6599\u5B9A\u91CF" },
+    { id: "quiz", label: "\u8003\u5377" }
   ].map((s) => /* @__PURE__ */ React.createElement(
     "button",
     {
@@ -1608,7 +1517,7 @@ function Handbook({ handbook, setHandbook }) {
       className: `flex-1 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${section === s.id ? "bg-teal-700 text-white" : "bg-white text-stone-600"}`
     },
     s.label
-  ))), /* @__PURE__ */ React.createElement(
+  ))), !isQuiz && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
     "button",
     {
       type: "button",
@@ -1627,7 +1536,7 @@ function Handbook({ handbook, setHandbook }) {
     },
     /* @__PURE__ */ React.createElement(Printer, { size: 14 }),
     " \u532F\u51FAPDF"
-  )), /* @__PURE__ */ React.createElement("div", { className: "relative mb-2 shrink-0" }, /* @__PURE__ */ React.createElement(Search, { size: 14, className: "absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" }), /* @__PURE__ */ React.createElement(
+  ))), isQuiz ? /* @__PURE__ */ React.createElement(QuizPanel, { handbook, setHandbook, quizState, setQuizState }) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "relative mb-2 shrink-0" }, /* @__PURE__ */ React.createElement(Search, { size: 14, className: "absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" }), /* @__PURE__ */ React.createElement(
     "input",
     {
       value: search,
@@ -1657,7 +1566,7 @@ function Handbook({ handbook, setHandbook }) {
   ), /* @__PURE__ */ React.createElement("div", { className: "bg-white rounded-md divide-y divide-dashed divide-stone-200" }, c.shown.map((it) => {
     const index = c.items.findIndex((x) => x.id === it.id);
     const tp = tapProps(() => setModal({ type: "item", id: it.id, categoryId: c.id }));
-    return /* @__PURE__ */ React.createElement("div", { key: it.id, onClick: tp.onClick, className: `px-3 py-2.5 flex gap-2 ${tp.className}` }, /* @__PURE__ */ React.createElement("div", { className: "min-w-0 flex-1" }, /* @__PURE__ */ React.createElement("p", { className: "text-sm font-semibold text-stone-800" }, it.name), it.desc && /* @__PURE__ */ React.createElement("p", { className: "text-sm text-stone-600 leading-relaxed mt-0.5" }, /* @__PURE__ */ React.createElement(Highlighted, { text: it.desc, className: "text-teal-700 font-semibold" })), it.rec && /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 mt-1" }, "\u63A8\u85A6 ", /* @__PURE__ */ React.createElement(RecText, { rec: it.rec, mainClass: "text-rose-600 font-semibold" }))), canReorder && /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("div", { key: it.id, onClick: tp.onClick, className: `px-3 py-2.5 flex gap-2 ${tp.className}` }, /* @__PURE__ */ React.createElement("div", { className: "min-w-0 flex-1" }, /* @__PURE__ */ React.createElement("p", { className: "text-sm font-semibold text-stone-800" }, it.name, it.noQuiz && /* @__PURE__ */ React.createElement(NoQuizTag, null)), it.desc && /* @__PURE__ */ React.createElement("p", { className: "text-sm text-stone-600 leading-relaxed mt-0.5" }, /* @__PURE__ */ React.createElement(Highlighted, { text: it.desc, className: "text-teal-700 font-semibold" })), it.rec && /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 mt-1" }, "\u63A8\u85A6 ", /* @__PURE__ */ React.createElement(RecText, { rec: it.rec, mainClass: "text-rose-600 font-semibold" }))), canReorder && /* @__PURE__ */ React.createElement(
       ReorderButtons,
       {
         disableUp: index === 0,
@@ -1688,7 +1597,7 @@ function Handbook({ handbook, setHandbook }) {
     " \u65B0\u589E\u7CFB\u5217"
   ), handbook.categories.length === 0 && !editMode && /* @__PURE__ */ React.createElement("p", { className: "text-center text-xs text-stone-400 py-6" }, "\u9084\u6C92\u6709\u5167\u5BB9\uFF0C\u6309\u53F3\u4E0A\u89D2\u300C\u7DE8\u8F2F\u300D\u958B\u59CB\u65B0\u589E")), section === "qty" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, visibleEntries.map((e) => {
     const tp = tapProps(() => setModal({ type: "entry", id: e.id }));
-    return /* @__PURE__ */ React.createElement("div", { key: e.id, onClick: tp.onClick, className: `bg-white rounded-md px-3 py-2.5 ${tp.className}` }, /* @__PURE__ */ React.createElement("div", { className: "flex items-start gap-2" }, /* @__PURE__ */ React.createElement("p", { className: "flex-1 min-w-0 text-sm font-semibold text-stone-800" }, e.name), canReorder && /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("div", { key: e.id, onClick: tp.onClick, className: `bg-white rounded-md px-3 py-2.5 ${tp.className}` }, /* @__PURE__ */ React.createElement("div", { className: "flex items-start gap-2" }, /* @__PURE__ */ React.createElement("p", { className: "flex-1 min-w-0 text-sm font-semibold text-stone-800" }, e.name, e.noQuiz && /* @__PURE__ */ React.createElement(NoQuizTag, null)), canReorder && /* @__PURE__ */ React.createElement(
       ReorderButtons,
       {
         row: true,
@@ -1717,7 +1626,7 @@ function Handbook({ handbook, setHandbook }) {
     " \u65B0\u589E\u98F2\u54C1\u5B9A\u91CF"
   )), (visibleExtras.length > 0 || editMode) && /* @__PURE__ */ React.createElement("div", { className: "mt-4" }, /* @__PURE__ */ React.createElement("p", { className: "text-sm font-bold text-stone-600 px-1 mb-1.5" }, "\u5176\u4ED6\u5B9A\u91CF"), /* @__PURE__ */ React.createElement("div", { className: "bg-white rounded-md divide-y divide-dashed divide-stone-200" }, visibleExtras.map((x) => {
     const tp = tapProps(() => setModal({ type: "extra", id: x.id }));
-    return /* @__PURE__ */ React.createElement("div", { key: x.id, onClick: tp.onClick, className: `px-3 py-2 flex items-start gap-2 text-sm ${tp.className}` }, /* @__PURE__ */ React.createElement("span", { className: "font-semibold text-stone-800 shrink-0", style: { width: "6.5rem" } }, x.name), /* @__PURE__ */ React.createElement("span", { className: "flex-1 min-w-0 text-stone-700 whitespace-pre-line" }, x.content), canReorder && /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("div", { key: x.id, onClick: tp.onClick, className: `px-3 py-2 flex items-start gap-2 text-sm ${tp.className}` }, /* @__PURE__ */ React.createElement("span", { className: "font-semibold text-stone-800 shrink-0", style: { width: "6.5rem" } }, x.name, x.noQuiz && /* @__PURE__ */ React.createElement(NoQuizTag, null)), /* @__PURE__ */ React.createElement("span", { className: "flex-1 min-w-0 text-stone-700 whitespace-pre-line" }, x.content), canReorder && /* @__PURE__ */ React.createElement(
       ReorderButtons,
       {
         disableUp: x.index === 0,
@@ -1735,7 +1644,7 @@ function Handbook({ handbook, setHandbook }) {
     },
     /* @__PURE__ */ React.createElement(Plus, { size: 13 }),
     " \u65B0\u589E\u5176\u4ED6\u5B9A\u91CF"
-  ))), handbook.qtyEntries.length === 0 && handbook.qtyExtras.length === 0 && !editMode && /* @__PURE__ */ React.createElement("p", { className: "text-center text-xs text-stone-400 py-6" }, "\u9084\u6C92\u6709\u5167\u5BB9\uFF0C\u6309\u53F3\u4E0A\u89D2\u300C\u7DE8\u8F2F\u300D\u958B\u59CB\u65B0\u589E")), nothingFound && /* @__PURE__ */ React.createElement("p", { className: "text-center text-xs text-stone-400 py-6" }, "\u627E\u4E0D\u5230\u7B26\u5408\u300C", search, "\u300D\u7684\u5167\u5BB9")), modal && modal.type === "category" && (() => {
+  ))), handbook.qtyEntries.length === 0 && handbook.qtyExtras.length === 0 && !editMode && /* @__PURE__ */ React.createElement("p", { className: "text-center text-xs text-stone-400 py-6" }, "\u9084\u6C92\u6709\u5167\u5BB9\uFF0C\u6309\u53F3\u4E0A\u89D2\u300C\u7DE8\u8F2F\u300D\u958B\u59CB\u65B0\u589E")), nothingFound && /* @__PURE__ */ React.createElement("p", { className: "text-center text-xs text-stone-400 py-6" }, "\u627E\u4E0D\u5230\u7B26\u5408\u300C", search, "\u300D\u7684\u5167\u5BB9"))), modal && modal.type === "category" && (() => {
     const cat = handbook.categories.find((c) => c.id === modal.id);
     return /* @__PURE__ */ React.createElement(
       HbCategoryModal,
@@ -1808,6 +1717,21 @@ function Handbook({ handbook, setHandbook }) {
     );
   })());
 }
+function NoQuizTag() {
+  return /* @__PURE__ */ React.createElement("span", { className: "inline-block text-xs font-normal text-stone-400 border border-stone-300 rounded px-1 ml-1.5 align-middle leading-tight whitespace-nowrap" }, "\u4E0D\u8003");
+}
+function QuizIncludeSwitch({ on, onToggle }) {
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      type: "button",
+      onClick: onToggle,
+      className: `w-full flex items-center justify-between px-3 py-2.5 rounded-md border mb-1 transition-colors ${on ? "bg-teal-50 border-teal-300" : "bg-white border-stone-300"}`
+    },
+    /* @__PURE__ */ React.createElement("span", { className: "text-sm text-stone-700" }, "\u7D0D\u5165\u8003\u5377"),
+    /* @__PURE__ */ React.createElement("span", { className: `w-9 h-5 rounded-full relative shrink-0 transition-colors ${on ? "bg-teal-600" : "bg-stone-300"}` }, /* @__PURE__ */ React.createElement("span", { className: `absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${on ? "right-0.5" : "left-0.5"}` }))
+  ), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-400 mb-3 leading-relaxed" }, "\u9650\u5B9A\u6216\u66AB\u6642\u4E0D\u8CE3\u7684\u54C1\u9805\u53EF\u4EE5\u95DC\u6389\uFF0C\u51FA\u8003\u5377\u6642\u5C31\u4E0D\u6703\u8003\u5230\uFF1B\u624B\u518A\u7167\u5E38\u986F\u793A\u3002"));
+}
 function HbCategoryModal({ category, onSave, onDelete, onClose }) {
   const [name, setName] = useState(category ? category.name : "");
   return /* @__PURE__ */ React.createElement(
@@ -1827,7 +1751,8 @@ function HbItemModal({ item, categories, categoryId, onSave, onDelete, onClose }
     categoryId,
     name: item ? item.name : "",
     desc: item ? item.desc : "",
-    rec: item ? item.rec : ""
+    rec: item ? item.rec : "",
+    noQuiz: item ? !!item.noQuiz : false
   });
   const ok = form.name.trim() !== "";
   return /* @__PURE__ */ React.createElement(Modal, { onClose, title: item ? "\u7DE8\u8F2F\u98F2\u54C1\u4ECB\u7D39" : "\u65B0\u589E\u98F2\u54C1\u4ECB\u7D39", onDelete, deleteLabel: form.name }, /* @__PURE__ */ React.createElement(Field, { label: "\u7CFB\u5217" }, /* @__PURE__ */ React.createElement("select", { value: form.categoryId, onChange: (e) => setForm({ ...form, categoryId: e.target.value }), className: "input" }, categories.map((c) => /* @__PURE__ */ React.createElement("option", { key: c.id, value: c.id }, c.name)))), /* @__PURE__ */ React.createElement(Field, { label: "\u54C1\u540D" }, /* @__PURE__ */ React.createElement("input", { value: form.name, onChange: (e) => setForm({ ...form, name: e.target.value }), placeholder: "\u4F8B\u5982\uFF1A\u719F\u6210\u7D05\u8336", className: "input" })), /* @__PURE__ */ React.createElement(Field, { label: "\u4ECB\u7D39" }, /* @__PURE__ */ React.createElement(
@@ -1839,10 +1764,10 @@ function HbItemModal({ item, categories, categoryId, onSave, onDelete, onClose }
       placeholder: "\u4F8B\u5982\uFF1A\u62DB\u724C\u719F\u6210\u7D05\u8336\u52A0\u4E0A\u9F8D\u773C\u871C\uFF0C\u70BA\u3010\u8702\u871C\u7D05\u8336\u3011\u2026",
       className: "input leading-relaxed"
     }
-  )), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-400 -mt-2 mb-2 leading-relaxed" }, "\u7528\u3010\u3011\u6846\u8D77\u4F86\u7684\u5B57\u6703\u8B8A\u6210\u7DA0\u8272\u91CD\u9EDE\uFF0C\u4F8B\u5982\uFF1A\u70BA\u3010\u8702\u871C\u7D05\u8336\u3011"), form.desc.includes("\u3010") && /* @__PURE__ */ React.createElement("div", { className: "text-sm text-stone-600 bg-white border border-stone-200 rounded-md px-3 py-2 mb-3 leading-relaxed" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs text-stone-400 mr-1" }, "\u9810\u89BD"), /* @__PURE__ */ React.createElement(Highlighted, { text: form.desc, className: "text-teal-700 font-semibold" })), /* @__PURE__ */ React.createElement(Field, { label: "\u63A8\u85A6\uFF08\u9078\u586B\uFF0C\u52A0\u6599\u9019\u985E\u6C92\u6709\u63A8\u85A6\u7684\u53EF\u4EE5\u7559\u7A7A\uFF09" }, /* @__PURE__ */ React.createElement("input", { value: form.rec, onChange: (e) => setForm({ ...form, rec: e.target.value }), placeholder: "\u4F8B\u5982\uFF1A\u5FAE\u51B0\u7121\u7CD6\uFF08\u8702\u871C\u751C\uFF09", className: "input" })), /* @__PURE__ */ React.createElement(
+  )), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-400 -mt-2 mb-2 leading-relaxed" }, "\u7528\u3010\u3011\u6846\u8D77\u4F86\u7684\u5B57\u6703\u8B8A\u6210\u7DA0\u8272\u91CD\u9EDE\uFF0C\u4F8B\u5982\uFF1A\u70BA\u3010\u8702\u871C\u7D05\u8336\u3011"), form.desc.includes("\u3010") && /* @__PURE__ */ React.createElement("div", { className: "text-sm text-stone-600 bg-white border border-stone-200 rounded-md px-3 py-2 mb-3 leading-relaxed" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs text-stone-400 mr-1" }, "\u9810\u89BD"), /* @__PURE__ */ React.createElement(Highlighted, { text: form.desc, className: "text-teal-700 font-semibold" })), /* @__PURE__ */ React.createElement(Field, { label: "\u63A8\u85A6\uFF08\u9078\u586B\uFF0C\u52A0\u6599\u9019\u985E\u6C92\u6709\u63A8\u85A6\u7684\u53EF\u4EE5\u7559\u7A7A\uFF09" }, /* @__PURE__ */ React.createElement("input", { value: form.rec, onChange: (e) => setForm({ ...form, rec: e.target.value }), placeholder: "\u4F8B\u5982\uFF1A\u5FAE\u51B0\u7121\u7CD6\uFF08\u8702\u871C\u751C\uFF09", className: "input" })), /* @__PURE__ */ React.createElement(QuizIncludeSwitch, { on: !form.noQuiz, onToggle: () => setForm({ ...form, noQuiz: !form.noQuiz }) }), /* @__PURE__ */ React.createElement(
     "button",
     {
-      onClick: () => ok && onSave({ categoryId: form.categoryId, name: form.name.trim(), desc: form.desc.trim(), rec: form.rec.trim() }),
+      onClick: () => ok && onSave({ categoryId: form.categoryId, name: form.name.trim(), desc: form.desc.trim(), rec: form.rec.trim(), noQuiz: form.noQuiz }),
       disabled: !ok,
       className: "save-btn disabled:opacity-40"
     },
@@ -1855,7 +1780,8 @@ function HbEntryModal({ entry, onSave, onDelete, onClose }) {
     name: entry ? entry.name : "",
     none: entry ? entry.none : "",
     single: entry ? entry.single : "",
-    double: entry ? entry.double : ""
+    double: entry ? entry.double : "",
+    noQuiz: entry ? !!entry.noQuiz : false
   });
   const ok = form.name.trim() !== "";
   return /* @__PURE__ */ React.createElement(Modal, { onClose, title: entry ? "\u7DE8\u8F2F\u98F2\u54C1\u5B9A\u91CF" : "\u65B0\u589E\u98F2\u54C1\u5B9A\u91CF", onDelete, deleteLabel: form.name }, /* @__PURE__ */ React.createElement(Field, { label: "\u54C1\u540D\uFF08\u591A\u6B3E\u5B9A\u91CF\u4E00\u6A23\u53EF\u4EE5\u7528 / \u5206\u958B\uFF09" }, /* @__PURE__ */ React.createElement("input", { value: form.name, onChange: (e) => setForm({ ...form, name: e.target.value }), placeholder: "\u4F8B\u5982\uFF1A\u719F\u6210\u51B7\u9732/\u6625\u82BD\u51B7\u9732", className: "input" })), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-400 -mt-1 mb-3 leading-relaxed" }, "\u6BCF\u683C\u81EA\u7531\u586B\u5BEB\uFF0C\u4E00\u884C\u4E00\u500B\u3002\u6C92\u6709\u5192\u865F\u3001\u4E5F\u6C92\u6709\u6578\u5B57\u7684\u884C\uFF08\u4F8B\u5982\u300C\u725B\u5976\u300D\uFF09\u6703\u81EA\u52D5\u52A0\u7C97\u3002", /* @__PURE__ */ React.createElement("br", null), "\u7559\u7A7A = \u4E0D\u9069\u7528\uFF08\u756B\u659C\u7DDA\uFF09\uFF1B\u8DDF\u5DE6\u908A\u4E00\u683C\u5167\u5BB9\u4E00\u6A23\u6703\u81EA\u52D5\u5408\u4F75\u3002"), QTY_COLS.map((c, i) => /* @__PURE__ */ React.createElement("div", { key: c.key, className: "mb-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs text-stone-500" }, c.label, "\u5B9A\u91CF"), i > 0 && /* @__PURE__ */ React.createElement(
@@ -1877,10 +1803,10 @@ function HbEntryModal({ entry, onSave, onDelete, onClose }) {
       placeholder: i === 0 ? "\u725B\u5976\n\u5927\u676F\uFF1A200 ml\n\u4E2D\u676F\uFF1A150 ml" : "\u7559\u7A7A = \u4E0D\u9069\u7528",
       className: "input leading-relaxed"
     }
-  ))), /* @__PURE__ */ React.createElement(
+  ))), /* @__PURE__ */ React.createElement(QuizIncludeSwitch, { on: !form.noQuiz, onToggle: () => setForm({ ...form, noQuiz: !form.noQuiz }) }), /* @__PURE__ */ React.createElement(
     "button",
     {
-      onClick: () => ok && onSave({ name: form.name.trim(), none: form.none.trim(), single: form.single.trim(), double: form.double.trim() }),
+      onClick: () => ok && onSave({ name: form.name.trim(), none: form.none.trim(), single: form.single.trim(), double: form.double.trim(), noQuiz: form.noQuiz }),
       disabled: !ok,
       className: "save-btn disabled:opacity-40"
     },
@@ -1889,7 +1815,7 @@ function HbEntryModal({ entry, onSave, onDelete, onClose }) {
   ));
 }
 function HbExtraModal({ extra, onSave, onDelete, onClose }) {
-  const [form, setForm] = useState({ name: extra ? extra.name : "", content: extra ? extra.content : "" });
+  const [form, setForm] = useState({ name: extra ? extra.name : "", content: extra ? extra.content : "", noQuiz: extra ? !!extra.noQuiz : false });
   const ok = form.name.trim() !== "";
   return /* @__PURE__ */ React.createElement(Modal, { onClose, title: extra ? "\u7DE8\u8F2F\u5176\u4ED6\u5B9A\u91CF" : "\u65B0\u589E\u5176\u4ED6\u5B9A\u91CF", onDelete, deleteLabel: form.name }, /* @__PURE__ */ React.createElement(Field, { label: "\u540D\u7A31" }, /* @__PURE__ */ React.createElement("input", { value: form.name, onChange: (e) => setForm({ ...form, name: e.target.value }), placeholder: "\u4F8B\u5982\uFF1A\u91D1\u871C\u6C34\u3001\u767D\u7389", className: "input" })), /* @__PURE__ */ React.createElement(Field, { label: "\u5B9A\u91CF\uFF08\u53EF\u4EE5\u63DB\u884C\uFF09" }, /* @__PURE__ */ React.createElement(
     "textarea",
@@ -1900,10 +1826,10 @@ function HbExtraModal({ extra, onSave, onDelete, onClose }) {
       placeholder: "\u5927\u676F\uFF1A35g\n\u4E2D\u676F\uFF1A25g",
       className: "input leading-relaxed"
     }
-  )), /* @__PURE__ */ React.createElement(
+  )), /* @__PURE__ */ React.createElement(QuizIncludeSwitch, { on: !form.noQuiz, onToggle: () => setForm({ ...form, noQuiz: !form.noQuiz }) }), /* @__PURE__ */ React.createElement(
     "button",
     {
-      onClick: () => ok && onSave({ name: form.name.trim(), content: form.content.trim() }),
+      onClick: () => ok && onSave({ name: form.name.trim(), content: form.content.trim(), noQuiz: form.noQuiz }),
       disabled: !ok,
       className: "save-btn disabled:opacity-40"
     },
@@ -1917,6 +1843,424 @@ function HandbookPrint({ handbook }) {
   const dateText = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
   return /* @__PURE__ */ React.createElement("div", { className: "print-only hb-print" }, /* @__PURE__ */ React.createElement("section", { className: "hb-intro" }, /* @__PURE__ */ React.createElement("div", { className: "hbp-head" }, /* @__PURE__ */ React.createElement("h1", null, "\u98F2\u54C1\u4ECB\u7D39"), /* @__PURE__ */ React.createElement("p", null, dateText)), handbook.categories.map((c) => /* @__PURE__ */ React.createElement("div", { key: c.id, className: "hbp-cat" }, /* @__PURE__ */ React.createElement("h2", null, c.name), c.items.map((it) => /* @__PURE__ */ React.createElement("div", { key: it.id, className: "hbp-item" }, /* @__PURE__ */ React.createElement("div", { className: "hbp-name" }, it.name, "\uFF1A"), /* @__PURE__ */ React.createElement("div", null, it.desc ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Highlighted, { text: it.desc, className: "hbp-hl" })) : null, it.rec ? /* @__PURE__ */ React.createElement("div", { className: "hbp-rec" }, "\u63A8\u85A6", /* @__PURE__ */ React.createElement(RecText, { rec: it.rec, mainClass: "hbp-rec-main" })) : null)))))), /* @__PURE__ */ React.createElement("section", { className: "hb-qty" }, /* @__PURE__ */ React.createElement("div", { className: "hbp-head" }, /* @__PURE__ */ React.createElement("h1", null, "\u7269\u6599\u5B9A\u91CF"), /* @__PURE__ */ React.createElement("p", null, dateText)), handbook.qtyEntries.length > 0 && /* @__PURE__ */ React.createElement("table", { className: "hbp-table" }, /* @__PURE__ */ React.createElement("colgroup", null, /* @__PURE__ */ React.createElement("col", { style: { width: "16%" } }), /* @__PURE__ */ React.createElement("col", { style: { width: "28%" } }), /* @__PURE__ */ React.createElement("col", { style: { width: "28%" } }), /* @__PURE__ */ React.createElement("col", { style: { width: "28%" } })), /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", null), QTY_COLS.map((c) => /* @__PURE__ */ React.createElement("th", { key: c.key }, c.label, "\u5B9A\u91CF")))), /* @__PURE__ */ React.createElement("tbody", null, handbook.qtyEntries.map((e) => /* @__PURE__ */ React.createElement("tr", { key: e.id }, /* @__PURE__ */ React.createElement("td", { className: "hbp-entry-name" }, String(e.name || "").split(/[\/／]/).map((part, i) => /* @__PURE__ */ React.createElement("div", { key: i }, i > 0 ? "/" : "", part.trim()))), qtyCells(e).map((cell, i) => /* @__PURE__ */ React.createElement("td", { key: i, colSpan: cell.span, className: cell.text ? void 0 : "hbp-na" }, cell.text ? /* @__PURE__ */ React.createElement(QtyLines, { text: cell.text, labelClass: "hbp-label" }) : /* @__PURE__ */ React.createElement(DiagonalLine, { color: "#333" }))))))), handbook.qtyExtras.length > 0 && /* @__PURE__ */ React.createElement("table", { className: "hbp-extras" }, /* @__PURE__ */ React.createElement("tbody", null, handbook.qtyExtras.map((x) => /* @__PURE__ */ React.createElement("tr", { key: x.id }, /* @__PURE__ */ React.createElement("td", { className: "hbp-extra-name" }, x.name), /* @__PURE__ */ React.createElement("td", { className: "hbp-extra-content" }, x.content)))))));
 }
+const QUIZ_SCOPES = [
+  { id: "all", label: "\u5168\u90E8" },
+  { id: "intro", label: "\u98F2\u54C1\u4ECB\u7D39" },
+  { id: "qty", label: "\u7269\u6599\u5B9A\u91CF" }
+];
+const QUIZ_LEVELS = [
+  { id: "random", label: "\u96A8\u6A5F", sub: "10\u201325\u683C" },
+  { id: "easy", label: "\u7C21\u55AE", count: 10 },
+  { id: "normal", label: "\u666E\u901A", count: 20 },
+  { id: "hard", label: "\u56F0\u96E3", count: 25 },
+  { id: "challenge", label: "\u6311\u6230", count: 50 }
+];
+const QUIZ_CUPS = [
+  { id: "all", label: "\u5169\u7A2E\u90FD\u8003" },
+  { id: "L", label: "\u53EA\u8003\u5927\u676F", short: "\u5927\u676F" },
+  { id: "M", label: "\u53EA\u8003\u4E2D\u676F", short: "\u4E2D\u676F" }
+];
+const QUIZ_RANDOM_COUNTS = [10, 20, 25];
+const QUIZ_FALLBACK_COUNTS = [50, 25, 20, 10, 5, 4, 2, 1];
+const QUIZ_STORAGE_KEY = "cost-tracker-quiz";
+const QUIZ_NUM_RE = /(\d+(?:\.\d+)?)(\s*)(ml|mL|ML|cc|CC|kg|g|公克|克|毫升|元|%|個|顆|份)/g;
+function loadQuizState() {
+  const base = { scope: "all", level: "random", cup: "all", paper: null };
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(QUIZ_STORAGE_KEY) || "null");
+    if (saved && typeof saved === "object") return { ...base, ...saved };
+  } catch (e) {
+  }
+  return base;
+}
+function saveQuizState(state) {
+  try {
+    window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+  }
+}
+const nbspUnits = (t) => t.replace(/(\d)\s+(?=[A-Za-z])/g, "$1\xA0");
+function quizNumTokens(raw) {
+  const text = String(raw || "");
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(QUIZ_NUM_RE)) {
+    if (m.index > last) out.push(nbspUnits(text.slice(last, m.index)));
+    out.push({ cand: true, a: m[1], u: (m[2] ? "\xA0" : "") + m[3] });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(nbspUnits(text.slice(last)));
+  return out;
+}
+function quizDescTokens(desc) {
+  const out = [];
+  String(desc || "").split(/(【[^【】]*】)/g).forEach((p) => {
+    if (p.length >= 2 && p[0] === "\u3010" && p[p.length - 1] === "\u3011") {
+      const inner = p.slice(1, -1);
+      if (inner.trim()) out.push({ cand: true, a: inner, hl: true });
+    } else if (p) {
+      out.push(...quizNumTokens(p));
+    }
+  });
+  return out;
+}
+function quizRecTokens(rec) {
+  const m = String(rec || "").match(/^([^（(]*)([\s\S]*)$/);
+  const out = [];
+  if (m[1].trim()) out.push({ cand: true, a: m[1].trim(), rec: true });
+  if (m[2]) out.push(...quizNumTokens(m[2]));
+  return out;
+}
+function cupOfLine(line) {
+  const head = String(line).split(/[：:]/)[0];
+  const l = head.includes("\u5927\u676F");
+  const m = head.includes("\u4E2D\u676F");
+  return l && !m ? "L" : m && !l ? "M" : null;
+}
+const isQtyLabel = (line) => line.trim() !== "" && !/[：:]/.test(line) && !/\d/.test(line);
+function filterCupText(text, cup) {
+  const src = String(text || "").trim();
+  if (!cup || cup === "all" || !src) return src;
+  const groups = [];
+  src.split("\n").forEach((line) => {
+    if (isQtyLabel(line) || groups.length === 0) groups.push({ label: isQtyLabel(line) ? line : null, lines: isQtyLabel(line) ? [] : [line] });
+    else groups[groups.length - 1].lines.push(line);
+  });
+  const out = [];
+  groups.forEach((g) => {
+    const kept = g.lines.filter((line) => {
+      const c = cupOfLine(line);
+      return !c || c === cup;
+    });
+    if (g.label !== null && (g.lines.length === 0 || kept.some((l) => l.trim() !== ""))) out.push(g.label);
+    if (g.label !== null || kept.some((l) => l.trim() !== "")) out.push(...kept);
+  });
+  return out.join("\n").trim();
+}
+function buildQuizBank(handbook, cup = "all") {
+  const intro = [];
+  const qty = [];
+  const extras = [];
+  const introCands = [];
+  const qtyCands = [];
+  let skipped = 0;
+  const collect = (tokens, list, block) => tokens.forEach((t) => {
+    if (t && t.cand) list.push({ tok: t, block });
+  });
+  handbook.categories.forEach((c, ci) => {
+    (c.items || []).forEach((it, ii) => {
+      if (it.noQuiz) {
+        skipped += 1;
+        return;
+      }
+      const block = { key: `i${ci}-${ii}`, cat: c.name, catKey: `c${ci}`, name: it.name, desc: quizDescTokens(it.desc), rec: quizRecTokens(it.rec) };
+      collect(block.desc, introCands, block.key);
+      collect(block.rec, introCands, block.key);
+      intro.push(block);
+    });
+  });
+  handbook.qtyEntries.forEach((e, ei) => {
+    if (e.noQuiz) {
+      skipped += 1;
+      return;
+    }
+    const key = `q${ei}`;
+    const fe = { none: filterCupText(e.none, cup), single: filterCupText(e.single, cup), double: filterCupText(e.double, cup) };
+    const cells = qtyCells(fe).map((cell) => ({
+      span: cell.span,
+      empty: !cell.text,
+      lines: cell.text ? cell.text.split("\n").map((line) => {
+        const toks = line.trim() === "" ? [] : quizNumTokens(line);
+        collect(toks, qtyCands, key);
+        return { label: isQtyLabel(line), toks };
+      }) : []
+    }));
+    qty.push({ key, name: e.name, cells });
+  });
+  handbook.qtyExtras.forEach((x, xi) => {
+    if (x.noQuiz) {
+      skipped += 1;
+      return;
+    }
+    const key = `x${xi}`;
+    const lines = filterCupText(x.content, cup).split("\n").map((line) => {
+      const toks = quizNumTokens(line);
+      collect(toks, qtyCands, key);
+      return toks;
+    });
+    extras.push({ key, name: x.name, lines });
+  });
+  return { intro, qty, extras, introCands, qtyCands, skipped };
+}
+const quizWeight = (t) => t.hl ? 3 : t.rec ? 1 : 2;
+function pickSpread(cands, n) {
+  const order = cands.map((c) => ({ c, k: Math.pow(Math.random(), 1 / quizWeight(c.tok)) })).sort((x, y) => y.k - x.k).map((x) => x.c);
+  const chosen = /* @__PURE__ */ new Set();
+  const perBlock = {};
+  for (let cap = 1; chosen.size < n && cap <= cands.length; cap++) {
+    for (const c of order) {
+      if (chosen.size >= n) break;
+      if (chosen.has(c.tok) || (perBlock[c.block] || 0) >= cap) continue;
+      chosen.add(c.tok);
+      perBlock[c.block] = (perBlock[c.block] || 0) + 1;
+    }
+  }
+  return chosen;
+}
+const quizCode = () => Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+function generatePaper(handbook, scope, level, cup = "all") {
+  const bank = buildQuizBank(handbook, scope === "intro" ? "all" : cup);
+  const useIntro = scope !== "qty";
+  const useQty = scope !== "intro";
+  const introPool = useIntro ? bank.introCands : [];
+  const qtyPool = useQty ? bank.qtyCands : [];
+  const total = introPool.length + qtyPool.length;
+  if (total === 0) {
+    return {
+      error: bank.skipped ? `\u9078\u7684\u7BC4\u570D\u88E1\u6C92\u6709\u53EF\u4EE5\u51FA\u984C\u7684\u54C1\u9805\uFF08\u6709 ${bank.skipped} \u9805\u8A2D\u6210\u4E0D\u8003\uFF09` : "\u624B\u518A\u88E1\u6C92\u6709\u53EF\u4EE5\u6316\u7A7A\u7684\u5167\u5BB9\uFF08\u9700\u8981\u6709\u3010\u3011\u91CD\u9EDE\u3001\u63A8\u85A6\u6216\u4EFD\u91CF\u6578\u5B57\uFF09"
+    };
+  }
+  const lv = QUIZ_LEVELS.find((l) => l.id === level) || QUIZ_LEVELS[0];
+  const wanted = lv.count || QUIZ_RANDOM_COUNTS[Math.floor(Math.random() * QUIZ_RANDOM_COUNTS.length)];
+  const count = total >= wanted ? wanted : QUIZ_FALLBACK_COUNTS.find((c) => c <= total);
+  const note = count < wanted ? `\u984C\u5EAB\u53EA\u6709 ${total} \u500B\u53EF\u4EE5\u6316\u7A7A\u7684\u5730\u65B9\uFF0C\u9019\u6B21\u6539\u51FA ${count} \u683C` : "";
+  let nIntro = useIntro && useQty ? Math.random() < 0.5 ? Math.ceil(count / 2) : Math.floor(count / 2) : useIntro ? count : 0;
+  nIntro = Math.min(nIntro, introPool.length);
+  const nQty = Math.min(count - nIntro, qtyPool.length);
+  nIntro = count - nQty;
+  const chosen = /* @__PURE__ */ new Set([...pickSpread(introPool, nIntro), ...pickSpread(qtyPool, nQty)]);
+  let no = 0;
+  let hit = false;
+  const conv = (toks) => toks.map((t) => {
+    if (typeof t === "string" || !t.cand) return t;
+    if (chosen.has(t)) {
+      hit = true;
+      no += 1;
+      return { n: no, a: t.a, u: t.u || "", hl: !!t.hl };
+    }
+    if (t.hl) return { t: t.a, hl: true };
+    return t.a + (t.u || "");
+  });
+  const intro = [];
+  bank.intro.forEach((b) => {
+    hit = false;
+    const before = no;
+    const desc = conv(b.desc);
+    const rec = conv(b.rec);
+    if (!hit) {
+      no = before;
+      return;
+    }
+    let cat = intro[intro.length - 1];
+    if (!cat || cat.key !== b.catKey) {
+      cat = { key: b.catKey, cat: b.cat, items: [] };
+      intro.push(cat);
+    }
+    cat.items.push({ name: b.name, desc, rec });
+  });
+  const qty = [];
+  bank.qty.forEach((b) => {
+    hit = false;
+    const cells = b.cells.map((c) => ({ span: c.span, empty: c.empty, lines: c.lines.map((l) => ({ label: l.label, segs: conv(l.toks) })) }));
+    if (hit) qty.push({ name: b.name, cells });
+  });
+  const extras = [];
+  bank.extras.forEach((b) => {
+    hit = false;
+    const lines = b.lines.map(conv);
+    if (hit) extras.push({ name: b.name, lines });
+  });
+  return {
+    paper: {
+      id: quizCode(),
+      createdAt: Date.now(),
+      scope,
+      level: lv.id,
+      cup: scope === "intro" ? "all" : cup,
+      count,
+      points: 100 / count,
+      note,
+      introCount: nIntro,
+      qtyCount: nQty,
+      intro,
+      qty,
+      extras,
+      testExported: false,
+      keyExported: false
+    }
+  };
+}
+function paperTitle(paper) {
+  if (paper.introCount > 0 && paper.qtyCount > 0) return "\u98F2\u54C1\u8207\u5B9A\u91CF\u6E2C\u9A57";
+  return paper.introCount > 0 ? "\u98F2\u54C1\u4ECB\u7D39\u6E2C\u9A57" : "\u7269\u6599\u5B9A\u91CF\u6E2C\u9A57";
+}
+const cupShort = (cup) => (QUIZ_CUPS.find((c) => c.id === cup) || {}).short || "";
+function paperSections(paper) {
+  const nums = ["\u4E00", "\u4E8C"];
+  const list = [];
+  if (paper.introCount > 0) list.push("intro");
+  if (paper.qtyCount > 0) list.push("qty");
+  return list.map((id, i) => ({
+    id,
+    no: nums[i],
+    title: id === "intro" ? "\u98F2\u54C1\u4ECB\u7D39" : `\u7269\u6599\u5B9A\u91CF${cupShort(paper.cup) ? `\uFF08${cupShort(paper.cup)}\uFF09` : ""}`,
+    count: id === "intro" ? paper.introCount : paper.qtyCount
+  }));
+}
+function QuizBlank({ b, showAns, print }) {
+  if (print) {
+    return /* @__PURE__ */ React.createElement("span", { className: "qz-blank" }, /* @__PURE__ */ React.createElement("span", { className: "qz-no" }, "(", b.n, ")"), /* @__PURE__ */ React.createElement("span", { className: "qz-line" }, /* @__PURE__ */ React.createElement("span", { className: "qz-ans" }, b.a)), b.u ? /* @__PURE__ */ React.createElement("span", null, b.u) : null);
+  }
+  return /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-baseline whitespace-nowrap mx-0.5", "data-blank": b.n }, /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-mono text-stone-400 mr-0.5" }, "(", b.n, ")"), /* @__PURE__ */ React.createElement("span", { className: "inline-block border-b border-stone-500 text-center px-1", style: { minWidth: "2.6em", lineHeight: 1.4 } }, /* @__PURE__ */ React.createElement("span", { className: showAns ? "text-rose-600 font-semibold" : void 0, style: showAns ? void 0 : { visibility: "hidden" } }, b.a)), b.u ? /* @__PURE__ */ React.createElement("span", null, b.u) : null);
+}
+function QuizSegs({ segs, showAns, print }) {
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, segs.map((s, i) => {
+    if (typeof s === "string") return /* @__PURE__ */ React.createElement("span", { key: i }, s);
+    if (s.n == null) return /* @__PURE__ */ React.createElement("span", { key: i, className: s.hl ? print ? "qz-hl" : "text-teal-700 font-semibold" : void 0 }, s.t);
+    return /* @__PURE__ */ React.createElement(QuizBlank, { key: i, b: s, showAns, print });
+  }));
+}
+function QuizQtyLines({ lines, labelClass, showAns, print }) {
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, lines.map((l, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: l.label ? labelClass : void 0 }, l.segs.length ? /* @__PURE__ */ React.createElement(QuizSegs, { segs: l.segs, showAns, print }) : "\xA0")));
+}
+function QuizPanel({ handbook, setHandbook, quizState, setQuizState }) {
+  const paper = quizState.paper;
+  const [poolOpen, setPoolOpen] = useState(false);
+  const excluded = handbook.categories.reduce((n, c) => n + (c.items || []).filter((it) => it.noQuiz).length, 0) + handbook.qtyEntries.filter((e) => e.noQuiz).length + handbook.qtyExtras.filter((x) => x.noQuiz).length;
+  const [showAns, setShowAns] = useState(false);
+  const [showSettings, setShowSettings] = useState(!paper);
+  const [error, setError] = useState("");
+  const level = QUIZ_LEVELS.find((l) => l.id === quizState.level) || QUIZ_LEVELS[0];
+  const scope = QUIZ_SCOPES.find((s) => s.id === quizState.scope) || QUIZ_SCOPES[0];
+  const cup = QUIZ_CUPS.find((c) => c.id === quizState.cup) || QUIZ_CUPS[0];
+  const cupApplies = scope.id !== "intro";
+  const setPref = (key, value) => setQuizState((s) => ({ ...s, [key]: value }));
+  const generate = () => {
+    if (paper && paper.testExported && !paper.keyExported && !window.confirm(`\u5377\u865F ${paper.id} \u7684\u8003\u5377\u5DF2\u7D93\u532F\u51FA\uFF0C\u4F46\u9084\u6C92\u532F\u51FA\u89E3\u7B54\u3002
+\u91CD\u65B0\u51FA\u984C\u5F8C\u5C31\u62FF\u4E0D\u5230\u9019\u4EFD\u7684\u89E3\u7B54\u4E86\uFF0C\u78BA\u5B9A\u8981\u91CD\u65B0\u51FA\u984C\u55CE\uFF1F`)) {
+      return;
+    }
+    const res = generatePaper(handbook, scope.id, level.id, cup.id);
+    if (res.error) {
+      setError(res.error);
+      return;
+    }
+    setError("");
+    setShowAns(false);
+    setShowSettings(false);
+    setQuizState((s) => ({ ...s, paper: res.paper }));
+  };
+  const exportPaper = (answer) => {
+    if (!paper) return;
+    setQuizState((s) => s.paper ? { ...s, paper: { ...s.paper, [answer ? "keyExported" : "testExported"]: true } } : s);
+    const title = paperTitle(paper);
+    printHandbook(answer ? "quiz-answer" : "quiz", answer ? `${title}\u89E3\u7B54` : title, paper.id);
+  };
+  const chip = (active) => `rounded border transition-colors ${active ? "bg-teal-700 text-white border-teal-700" : "bg-white text-stone-600 border-stone-300"}`;
+  return /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-h-0 flex flex-col" }, showSettings ? /* @__PURE__ */ React.createElement("div", { className: "bg-white rounded-md border border-stone-200 px-3 py-2.5 mb-2 shrink-0" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs text-stone-500 w-7 shrink-0" }, "\u7BC4\u570D"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-1 min-w-0 gap-1" }, QUIZ_SCOPES.map((s) => /* @__PURE__ */ React.createElement("button", { key: s.id, type: "button", onClick: () => setPref("scope", s.id), className: `flex-1 min-w-0 py-1.5 text-xs font-medium whitespace-nowrap ${chip(scope.id === s.id)}` }, s.label)))), /* @__PURE__ */ React.createElement("div", { className: `flex items-center gap-2 mt-2 ${cupApplies ? "" : "opacity-40"}` }, /* @__PURE__ */ React.createElement("span", { className: "text-xs text-stone-500 w-7 shrink-0" }, "\u676F\u578B"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-1 min-w-0 gap-1" }, QUIZ_CUPS.map((c) => /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      key: c.id,
+      type: "button",
+      disabled: !cupApplies,
+      onClick: () => setPref("cup", c.id),
+      className: `flex-1 min-w-0 py-1.5 text-xs font-medium whitespace-nowrap ${chip(cup.id === c.id)}`
+    },
+    c.label
+  )))), !cupApplies && /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-400 mt-1 pl-9" }, "\u676F\u578B\u53EA\u5F71\u97FF\u7269\u6599\u5B9A\u91CF"), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mt-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs text-stone-500 w-7 shrink-0" }, "\u54C1\u9805"), /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      type: "button",
+      onClick: () => setPoolOpen(true),
+      className: "flex-1 min-w-0 flex items-center gap-1 rounded border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-left"
+    },
+    /* @__PURE__ */ React.createElement("span", { className: `truncate ${excluded ? "text-amber-700" : "text-stone-600"}` }, excluded ? `${excluded} \u9805\u8A2D\u6210\u4E0D\u8003` : "\u5168\u90E8\u54C1\u9805\u90FD\u6703\u8003"),
+    /* @__PURE__ */ React.createElement("span", { className: "ml-auto shrink-0 flex items-center text-teal-700 font-medium" }, "\u9078\u64C7 ", /* @__PURE__ */ React.createElement(ChevronRight, { size: 14 }))
+  )), /* @__PURE__ */ React.createElement("div", { className: "flex items-start gap-2 mt-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs text-stone-500 w-7 shrink-0 pt-2" }, "\u96E3\u5EA6"), /* @__PURE__ */ React.createElement("div", { className: "flex flex-1 min-w-0 gap-1" }, QUIZ_LEVELS.map((l) => /* @__PURE__ */ React.createElement("button", { key: l.id, type: "button", onClick: () => setPref("level", l.id), className: `flex-1 min-w-0 py-1 leading-tight ${chip(level.id === l.id)}` }, /* @__PURE__ */ React.createElement("span", { className: "block text-xs font-medium" }, l.label), /* @__PURE__ */ React.createElement("span", { className: "block text-[10px] opacity-80 whitespace-nowrap" }, l.count ? `${l.count}\u683C` : l.sub))))), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 mt-1.5 pl-9" }, level.count ? `\u6BCF\u683C ${100 / level.count} \u5206\uFF0C\u6EFF\u5206 100` : "\u5F9E 10\uFF0F20\uFF0F25 \u683C\u96A8\u6A5F\u6311\uFF0C\u6EFF\u5206\u4E00\u6A23 100"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: generate, className: "mt-2 w-full flex items-center justify-center gap-1.5 bg-teal-700 text-white text-sm font-semibold rounded-md py-2 active:bg-teal-800" }, /* @__PURE__ */ React.createElement(Shuffle, { size: 15 }), " ", paper ? "\u91CD\u65B0\u51FA\u984C" : "\u4E00\u9375\u51FA\u984C")) : /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-2 shrink-0" }, /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      type: "button",
+      onClick: () => setShowSettings(true),
+      className: "flex-1 min-w-0 flex items-center gap-1 bg-white border border-stone-300 rounded-md px-2.5 py-2 text-xs text-stone-600 text-left"
+    },
+    /* @__PURE__ */ React.createElement("span", { className: "truncate" }, scope.label, cupApplies && cup.short ? ` \xB7 ${cup.short}` : "", " \xB7 ", level.label, level.count ? `\uFF08${level.count}\u683C\uFF09` : "", excluded ? ` \xB7 ${excluded}\u9805\u4E0D\u8003` : ""),
+    /* @__PURE__ */ React.createElement(ChevronDown, { size: 14, className: "shrink-0 text-stone-400 ml-auto" })
+  ), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: generate, className: "flex items-center gap-1.5 bg-teal-700 text-white text-xs font-semibold rounded-md px-3 py-2 whitespace-nowrap active:bg-teal-800" }, /* @__PURE__ */ React.createElement(Shuffle, { size: 14 }), " \u91CD\u65B0\u51FA\u984C")), error && /* @__PURE__ */ React.createElement("p", { className: "text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-3 py-1.5 mb-2 shrink-0" }, error), paper ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-2 shrink-0" }, /* @__PURE__ */ React.createElement("p", { className: "flex-1 min-w-0 text-xs text-stone-600 truncate" }, /* @__PURE__ */ React.createElement("span", { className: "font-mono" }, "\u5377\u865F ", paper.id), " \xB7 \u5171 ", paper.count, " \u683C\uFF0C\u6BCF\u683C ", paper.points, " \u5206"), /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      type: "button",
+      onClick: () => setShowAns((v) => !v),
+      className: `flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md whitespace-nowrap ${showAns ? "bg-rose-50 text-rose-700" : "text-teal-700 hover:bg-emerald-50"}`
+    },
+    showAns ? /* @__PURE__ */ React.createElement(EyeOff, { size: 14 }) : /* @__PURE__ */ React.createElement(Eye, { size: 14 }),
+    " ",
+    showAns ? "\u85CF\u7B54\u6848" : "\u770B\u7B54\u6848"
+  )), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-2 mb-2 shrink-0" }, /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => exportPaper(false), className: "flex items-center justify-center gap-1 text-xs font-medium text-teal-700 bg-white border border-teal-300 rounded-md py-2 hover:bg-teal-50" }, /* @__PURE__ */ React.createElement(Printer, { size: 14 }), " \u532F\u51FA\u8003\u5377PDF"), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => exportPaper(true), className: "flex items-center justify-center gap-1 text-xs font-medium text-rose-700 bg-white border border-rose-200 rounded-md py-2 hover:bg-rose-50" }, /* @__PURE__ */ React.createElement(FileText, { size: 14 }), " \u532F\u51FA\u89E3\u7B54PDF")), /* @__PURE__ */ React.createElement("div", { key: paper.id, className: "flex-1 min-h-0 overflow-y-auto pb-1" }, paper.note && /* @__PURE__ */ React.createElement("p", { className: "text-xs text-amber-800 bg-amber-50 border border-amber-300 rounded-md px-3 py-1.5 mb-2" }, paper.note), paperSections(paper).map((sec) => /* @__PURE__ */ React.createElement("div", { key: sec.id, className: "mb-3" }, /* @__PURE__ */ React.createElement("p", { className: "text-sm font-bold text-stone-700 px-1 mb-1.5" }, sec.no, "\u3001", sec.title, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-normal text-stone-500" }, "\uFF08", sec.count, " \u683C\uFF0C\u5171 ", sec.count * paper.points, " \u5206\uFF09")), sec.id === "intro" && paper.intro.map((cat) => /* @__PURE__ */ React.createElement("div", { key: cat.key, className: "mb-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 px-1 mb-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-stone-500" }, cat.cat), /* @__PURE__ */ React.createElement("span", { className: "flex-1 border-t border-dashed border-stone-300" })), /* @__PURE__ */ React.createElement("div", { className: "bg-white rounded-md divide-y divide-dashed divide-stone-200" }, cat.items.map((it, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "px-3 py-2" }, /* @__PURE__ */ React.createElement("p", { className: "text-sm font-semibold text-stone-800" }, it.name), it.desc.length > 0 && /* @__PURE__ */ React.createElement("p", { className: "text-sm text-stone-600 leading-loose" }, /* @__PURE__ */ React.createElement(QuizSegs, { segs: it.desc, showAns })), it.rec.length > 0 && /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 leading-loose" }, "\u63A8\u85A6 ", /* @__PURE__ */ React.createElement(QuizSegs, { segs: it.rec, showAns }))))))), sec.id === "qty" && /* @__PURE__ */ React.createElement(React.Fragment, null, paper.qty.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-1.5 px-3 pb-1 text-xs font-medium text-stone-500" }, QTY_COLS.map((c) => /* @__PURE__ */ React.createElement("span", { key: c.key }, c.label))), /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, paper.qty.map((e, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "bg-white rounded-md px-3 py-2.5" }, /* @__PURE__ */ React.createElement("p", { className: "text-sm font-semibold text-stone-800" }, e.name), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-1.5 mt-1.5" }, e.cells.map((cell, j) => /* @__PURE__ */ React.createElement(
+    "div",
+    {
+      key: j,
+      className: "relative rounded bg-stone-50 border border-stone-200 px-1.5 py-1 text-xs leading-loose text-stone-700 break-words",
+      style: { gridColumn: `span ${cell.span} / span ${cell.span}`, minHeight: "2rem" }
+    },
+    cell.empty ? /* @__PURE__ */ React.createElement(DiagonalLine, null) : /* @__PURE__ */ React.createElement(QuizQtyLines, { lines: cell.lines, labelClass: "font-extrabold text-stone-900", showAns })
+  )))))), paper.extras.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "bg-white rounded-md divide-y divide-dashed divide-stone-200 mt-2" }, paper.extras.map((x, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "px-3 py-2 flex items-start gap-2 text-sm" }, /* @__PURE__ */ React.createElement("span", { className: "font-semibold text-stone-800 shrink-0", style: { width: "6.5rem" } }, x.name), /* @__PURE__ */ React.createElement("span", { className: "flex-1 min-w-0 text-stone-700 leading-loose" }, x.lines.map((segs, k) => /* @__PURE__ */ React.createElement("div", { key: k }, segs.length ? /* @__PURE__ */ React.createElement(QuizSegs, { segs, showAns }) : "\xA0"))))))))))) : /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-h-0 overflow-y-auto" }, /* @__PURE__ */ React.createElement("div", { className: "text-xs text-stone-500 leading-relaxed bg-white rounded-md border border-dashed border-stone-300 px-3 py-3" }, /* @__PURE__ */ React.createElement("p", { className: "font-semibold text-stone-700 mb-1" }, "\u600E\u9EBC\u51FA\u984C"), /* @__PURE__ */ React.createElement("p", null, "\u6309\u300C\u4E00\u9375\u51FA\u984C\u300D\u6703\u5F9E\u624B\u518A\u5167\u5BB9\u96A8\u6A5F\u6316\u7A7A\uFF0C\u7E3D\u5206\u56FA\u5B9A 100 \u5206\uFF1A"), /* @__PURE__ */ React.createElement("p", { className: "mt-1" }, "\u30FB\u98F2\u54C1\u4ECB\u7D39\uFF1A\u6316\u7DA0\u8272\u91CD\u9EDE\u3001\u63A8\u85A6\u751C\u51B0\u3001\u50F9\u9322\u548C\u4EFD\u91CF\u6578\u5B57"), /* @__PURE__ */ React.createElement("p", null, "\u30FB\u7269\u6599\u5B9A\u91CF\uFF1A\u6316\u4EFD\u91CF\u6578\u5B57\uFF08\u55AE\u4F4D\u6703\u7559\u8457\uFF09\uFF0C\u53EF\u4EE5\u9078\u53EA\u8003\u5927\u676F\u6216\u4E2D\u676F"), /* @__PURE__ */ React.createElement("p", { className: "mt-1" }, "\u51FA\u597D\u5F8C\u53EF\u4EE5\u5148\u300C\u770B\u7B54\u6848\u300D\u6AA2\u67E5\uFF0C\u518D\u532F\u51FA\u8003\u5377\u548C\u89E3\u7B54 PDF\u3002\u8003\u5377\u6709\u5377\u865F\uFF0C\u65B9\u4FBF\u5C0D\u7167\u89E3\u7B54\u3002"), /* @__PURE__ */ React.createElement("p", { className: "mt-1" }, "\u9650\u5B9A\u54C1\u9805\u4E0D\u60F3\u8003\uFF0C\u6309\u300C\u54C1\u9805\u300D\u53D6\u6D88\u6253\u52FE\u5C31\u597D\u3002"))), poolOpen && /* @__PURE__ */ React.createElement(QuizPoolModal, { handbook, setHandbook, onClose: () => setPoolOpen(false) }));
+}
+function QuizPoolModal({ handbook, setHandbook, onClose }) {
+  const toggleItem = (catId, id) => setHandbook((prev) => ({
+    ...prev,
+    categories: prev.categories.map(
+      (c) => c.id === catId ? { ...c, items: c.items.map((it) => it.id === id ? { ...it, noQuiz: !it.noQuiz } : it) } : c
+    )
+  }));
+  const setCategory = (catId, on) => setHandbook((prev) => ({
+    ...prev,
+    categories: prev.categories.map((c) => c.id === catId ? { ...c, items: c.items.map((it) => ({ ...it, noQuiz: !on })) } : c)
+  }));
+  const toggleRow = (field, id) => setHandbook((prev) => ({ ...prev, [field]: prev[field].map((r) => r.id === id ? { ...r, noQuiz: !r.noQuiz } : r) }));
+  const setRows = (field, on) => setHandbook((prev) => ({ ...prev, [field]: prev[field].map((r) => ({ ...r, noQuiz: !on })) }));
+  return /* @__PURE__ */ React.createElement(Modal, { onClose, title: "\u9078\u64C7\u8981\u8003\u7684\u54C1\u9805" }, /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-500 mb-3 leading-relaxed" }, "\u6253\u52FE\u7684\u624D\u6703\u51FA\u984C\u3002\u9650\u5B9A\u6216\u66AB\u6642\u4E0D\u8CE3\u7684\u54C1\u9805\u53D6\u6D88\u6253\u52FE\u5C31\u597D\uFF0C\u624B\u518A\u5167\u5BB9\u7167\u5E38\u986F\u793A\u3002\u8A2D\u5B9A\u6703\u8DDF\u8457\u96F2\u7AEF\u540C\u6B65\u3002"), /* @__PURE__ */ React.createElement("p", { className: "text-sm font-bold text-stone-700 mb-1.5" }, "\u98F2\u54C1\u4ECB\u7D39"), handbook.categories.map((c) => /* @__PURE__ */ React.createElement(
+    QuizPoolGroup,
+    {
+      key: c.id,
+      title: c.name,
+      rows: (c.items || []).map((it) => ({ key: it.id, name: it.name, on: !it.noQuiz, toggle: () => toggleItem(c.id, it.id) })),
+      setAll: (on) => setCategory(c.id, on)
+    }
+  )), /* @__PURE__ */ React.createElement("p", { className: "text-sm font-bold text-stone-700 mb-1.5 mt-4" }, "\u7269\u6599\u5B9A\u91CF"), /* @__PURE__ */ React.createElement(
+    QuizPoolGroup,
+    {
+      title: "\u98F2\u54C1\u5B9A\u91CF",
+      rows: handbook.qtyEntries.map((e) => ({ key: e.id, name: e.name, on: !e.noQuiz, toggle: () => toggleRow("qtyEntries", e.id) })),
+      setAll: (on) => setRows("qtyEntries", on)
+    }
+  ), /* @__PURE__ */ React.createElement(
+    QuizPoolGroup,
+    {
+      title: "\u5176\u4ED6\u5B9A\u91CF",
+      rows: handbook.qtyExtras.map((x) => ({ key: x.id, name: x.name, on: !x.noQuiz, toggle: () => toggleRow("qtyExtras", x.id) })),
+      setAll: (on) => setRows("qtyExtras", on)
+    }
+  ), /* @__PURE__ */ React.createElement("button", { type: "button", onClick: onClose, className: "save-btn" }, /* @__PURE__ */ React.createElement(Check, { size: 16 }), " \u5B8C\u6210"));
+}
+function QuizPoolGroup({ title, rows, setAll }) {
+  const onCount = rows.filter((r) => r.on).length;
+  const allOn = onCount === rows.length;
+  return /* @__PURE__ */ React.createElement("div", { className: "mb-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mb-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-stone-600" }, title), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-stone-400 font-mono" }, onCount, "/", rows.length), /* @__PURE__ */ React.createElement("span", { className: "flex-1 border-t border-dashed border-stone-300" }), rows.length > 0 && /* @__PURE__ */ React.createElement("button", { type: "button", onClick: () => setAll(!allOn), className: "text-xs text-teal-700 font-medium whitespace-nowrap" }, allOn ? "\u5168\u90E8\u4E0D\u8003" : "\u5168\u90E8\u8981\u8003")), /* @__PURE__ */ React.createElement("div", { className: "bg-white rounded-md border border-stone-200 divide-y divide-dashed divide-stone-200" }, rows.map((r) => /* @__PURE__ */ React.createElement("button", { key: r.key, type: "button", onClick: r.toggle, "data-pool-row": r.name, className: "w-full flex items-center gap-2.5 px-3 py-2 text-left" }, /* @__PURE__ */ React.createElement(
+    "span",
+    {
+      className: `w-5 h-5 rounded border flex items-center justify-center shrink-0 ${r.on ? "bg-teal-700 border-teal-700 text-white" : "bg-white border-stone-300"}`
+    },
+    r.on && /* @__PURE__ */ React.createElement(Check, { size: 13, strokeWidth: 3 })
+  ), /* @__PURE__ */ React.createElement("span", { className: `flex-1 min-w-0 text-sm ${r.on ? "text-stone-800" : "text-stone-400"}` }, r.name), !r.on && /* @__PURE__ */ React.createElement("span", { className: "text-xs text-stone-400 border border-stone-300 rounded px-1 shrink-0" }, "\u4E0D\u8003"))), rows.length === 0 && /* @__PURE__ */ React.createElement("p", { className: "text-xs text-stone-400 px-3 py-2" }, "\u6C92\u6709\u9805\u76EE")));
+}
+function QuizPrint({ paper }) {
+  if (!paper) return null;
+  const d = new Date(paper.createdAt || Date.now());
+  const pad = (n) => String(n).padStart(2, "0");
+  const dateText = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+  const sections = paperSections(paper);
+  return /* @__PURE__ */ React.createElement("div", { className: "print-only hb-print" }, /* @__PURE__ */ React.createElement("section", { className: "hb-quiz" }, /* @__PURE__ */ React.createElement("div", { className: "qz-head" }, /* @__PURE__ */ React.createElement("h1", null, paperTitle(paper), /* @__PURE__ */ React.createElement("span", { className: "qz-key-badge" }, "\u89E3\u7B54")), /* @__PURE__ */ React.createElement("p", null, "\u5377\u865F ", paper.id, " \xB7 \u51FA\u984C\u65E5 ", dateText)), /* @__PURE__ */ React.createElement("div", { className: "qz-meta" }, "\u7BC4\u570D\uFF1A", sections.map((s) => s.title).join("\u3001"), "\u3000\u5171 ", paper.count, " \u683C\uFF0C\u6BCF\u683C ", paper.points, " \u5206\uFF0C\u6EFF\u5206 100 \u5206"), /* @__PURE__ */ React.createElement("div", { className: "qz-fill" }, /* @__PURE__ */ React.createElement("span", null, "\u59D3\u540D\uFF1A", /* @__PURE__ */ React.createElement("span", { className: "qz-u" })), /* @__PURE__ */ React.createElement("span", null, "\u65E5\u671F\uFF1A", /* @__PURE__ */ React.createElement("span", { className: "qz-u" })), /* @__PURE__ */ React.createElement("span", null, "\u5F97\u5206\uFF1A", /* @__PURE__ */ React.createElement("span", { className: "qz-u qz-u-short" }), "\uFF0F100")), sections.map((sec) => /* @__PURE__ */ React.createElement("div", { key: sec.id, className: "qz-sec" }, /* @__PURE__ */ React.createElement("h2", null, sec.no, "\u3001", sec.title, /* @__PURE__ */ React.createElement("span", { className: "qz-sec-score" }, "\uFF08", sec.count, " \u683C\uFF0C\u5171 ", sec.count * paper.points, " \u5206\uFF09")), sec.id === "intro" && paper.intro.map((cat) => /* @__PURE__ */ React.createElement("div", { key: cat.key }, /* @__PURE__ */ React.createElement("h3", null, cat.cat), cat.items.map((it, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "qz-item" }, /* @__PURE__ */ React.createElement("div", { className: "qz-name" }, it.name, "\uFF1A"), /* @__PURE__ */ React.createElement("div", null, it.desc.length > 0 ? /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(QuizSegs, { segs: it.desc, print: true })) : null, it.rec.length > 0 ? /* @__PURE__ */ React.createElement("div", { className: "qz-rec" }, "\u63A8\u85A6 ", /* @__PURE__ */ React.createElement(QuizSegs, { segs: it.rec, print: true })) : null))))), sec.id === "qty" && /* @__PURE__ */ React.createElement(React.Fragment, null, paper.qty.length > 0 && /* @__PURE__ */ React.createElement("table", { className: "hbp-table qz-table" }, /* @__PURE__ */ React.createElement("colgroup", null, /* @__PURE__ */ React.createElement("col", { style: { width: "16%" } }), /* @__PURE__ */ React.createElement("col", { style: { width: "28%" } }), /* @__PURE__ */ React.createElement("col", { style: { width: "28%" } }), /* @__PURE__ */ React.createElement("col", { style: { width: "28%" } })), /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", null), QTY_COLS.map((c) => /* @__PURE__ */ React.createElement("th", { key: c.key }, c.label, "\u5B9A\u91CF")))), /* @__PURE__ */ React.createElement("tbody", null, paper.qty.map((e, i) => /* @__PURE__ */ React.createElement("tr", { key: i }, /* @__PURE__ */ React.createElement("td", { className: "hbp-entry-name" }, String(e.name || "").split(/[\/／]/).map((part, k) => /* @__PURE__ */ React.createElement("div", { key: k }, k > 0 ? "/" : "", part.trim()))), e.cells.map((cell, j) => /* @__PURE__ */ React.createElement("td", { key: j, colSpan: cell.span, className: cell.empty ? "hbp-na" : void 0 }, cell.empty ? /* @__PURE__ */ React.createElement(DiagonalLine, { color: "#333" }) : /* @__PURE__ */ React.createElement(QuizQtyLines, { lines: cell.lines, labelClass: "hbp-label", print: true }))))))), paper.extras.length > 0 && /* @__PURE__ */ React.createElement("table", { className: "hbp-extras qz-table" }, /* @__PURE__ */ React.createElement("tbody", null, paper.extras.map((x, i) => /* @__PURE__ */ React.createElement("tr", { key: i }, /* @__PURE__ */ React.createElement("td", { className: "hbp-extra-name" }, x.name), /* @__PURE__ */ React.createElement("td", null, x.lines.map((segs, k) => /* @__PURE__ */ React.createElement("div", { key: k }, segs.length ? /* @__PURE__ */ React.createElement(QuizSegs, { segs, print: true }) : "\xA0"))))))))))));
+}
 function PrintStyles() {
   return /* @__PURE__ */ React.createElement("style", null, `
       .print-only { display: none; }
@@ -1926,6 +2270,10 @@ function PrintStyles() {
         .screen-only { display: none !important; }
         .print-only { display: block !important; }
         body[data-print="intro"] .hb-qty, body[data-print="qty"] .hb-intro { display: none !important; }
+        .hb-quiz { display: none; }
+        body[data-print="quiz"] .hb-intro, body[data-print="quiz"] .hb-qty,
+        body[data-print="quiz-answer"] .hb-intro, body[data-print="quiz-answer"] .hb-qty { display: none !important; }
+        body[data-print="quiz"] .hb-quiz, body[data-print="quiz-answer"] .hb-quiz { display: block !important; }
         .hb-print { color: #111; font-size: 10.5pt; line-height: 1.65; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .hb-intro + .hb-qty { break-before: page; }
         .hbp-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5pt solid #111; padding-bottom: 3pt; margin-bottom: 8pt; }
@@ -1948,6 +2296,33 @@ function PrintStyles() {
         .hbp-extras { margin-top: 14pt; }
         .hbp-extra-name { width: 25%; font-weight: 800; color: #000 !important; }
         .hbp-extra-content { white-space: pre-line; }
+
+        /* \u8003\u5377\uFF1A\u8003\u5377\u548C\u89E3\u7B54\u540C\u4E00\u4EFD\u7248\u9762\uFF0C\u89E3\u7B54\u53EA\u591A\u4E86\u7D05\u5B57\u7B54\u6848 */
+        .qz-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5pt solid #111; padding-bottom: 3pt; margin-bottom: 5pt; }
+        .qz-head h1 { font-size: 17pt; font-weight: 800; margin: 0; letter-spacing: 1pt; }
+        .qz-head p { margin: 0; font-size: 9pt; color: #555; }
+        .qz-key-badge { display: none; margin-left: 8pt; font-size: 11pt; font-weight: 800; color: #c9211e; border: 1.2pt solid #c9211e; border-radius: 3pt; padding: 0 5pt; letter-spacing: 1pt; vertical-align: 2pt; }
+        body[data-print="quiz-answer"] .qz-key-badge { display: inline-block; }
+        .qz-meta { font-size: 9.5pt; color: #333; }
+        .qz-fill { display: flex; gap: 16pt; font-size: 11pt; margin: 12pt 0 4pt; }
+        .qz-u { display: inline-block; width: 34mm; border-bottom: 0.8pt solid #111; }
+        .qz-u-short { width: 16mm; }
+        body[data-print="quiz-answer"] .qz-fill { visibility: hidden; }
+        .qz-sec h2 { font-size: 13pt; font-weight: 800; color: #000; margin: 12pt 0 3pt; break-after: avoid; }
+        .qz-sec-score { font-size: 9.5pt; font-weight: 400; color: #444; }
+        .qz-sec h3 { font-size: 11pt; font-weight: 800; color: #445a66; margin: 6pt 0 0; break-after: avoid; }
+        .qz-item { display: grid; grid-template-columns: max-content 1fr; line-height: 2.25; break-inside: avoid; margin-bottom: 2pt; }
+        .qz-name { font-weight: 800; color: #000; }
+        .qz-hl { font-weight: 800; }
+        .qz-rec { color: #333; }
+        .qz-blank { display: inline-block; white-space: nowrap; margin: 0 2pt; line-height: 1.5; }
+        .qz-no { font-size: 8pt; color: #333; margin-right: 1.5pt; }
+        .qz-line { display: inline-block; min-width: 3.4em; border-bottom: 0.8pt solid #111; text-align: center; padding: 0 0.7em; }
+        .qz-ans { visibility: hidden; letter-spacing: 0.2em; margin-right: -0.2em; color: #c9211e; font-weight: 800; }
+        body[data-print="quiz-answer"] .qz-ans { visibility: visible; }
+        .qz-table { margin-top: 4pt; }
+        .qz-table td { line-height: 2.1; }
+        .hbp-extras.qz-table { margin-top: 10pt; }
       }
     `);
 }
